@@ -1,0 +1,88 @@
+"use client";
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { Sprout } from "lucide-react";
+import { Button, Card, Field, Input } from "@/components/ui";
+import { useToast } from "@/components/toast";
+import { useAuth } from "@/lib/auth";
+import { getSupabaseBrowser } from "@/lib/supabase";
+import { ConfigError } from "@/components/ConfigError";
+
+export default function LoginPage() {
+  const router = useRouter();
+  const toast = useToast();
+  const { configError, refresh, loading: authLoading } = useAuth();
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  if (configError.length > 0) return <ConfigError missing={configError} />;
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    const sb = getSupabaseBrowser();
+    if (!sb) {
+      toast("Supabase belum dikonfigurasi.", "err");
+      setBusy(false);
+      return;
+    }
+    const { data, error } = await sb.auth.signInWithPassword({ email, password });
+    if (error || !data.user) {
+      toast(error?.message ?? "Gagal masuk. Periksa email dan kata sandi.", "err");
+      setBusy(false);
+      return;
+    }
+    await refresh();
+    toast("Berhasil masuk.");
+    router.push("/dashboard");
+  }
+
+  return (
+    <div className="flex min-h-dvh items-center justify-center bg-cream px-4 py-8">
+      <div className="w-full max-w-md">
+        <Link href="/" className="mb-6 flex items-center justify-center gap-2">
+          <span className="flex size-11 items-center justify-center rounded-xl bg-forest text-white">
+            <Sprout className="size-6" />
+          </span>
+          <span className="text-xl font-bold tracking-wide">GEMBBIRA</span>
+        </Link>
+        <Card className="p-6">
+          <h1 className="text-xl font-bold">Masuk</h1>
+          <p className="mt-1 text-sm text-muted">Masuk dengan akun Supabase Anda.</p>
+          <form onSubmit={submit} className="mt-5 space-y-4">
+            <Field label="Email">
+              <Input
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="nama@gembbira.id"
+                autoComplete="email"
+                enterKeyHint="next"
+                required
+              />
+            </Field>
+            <Field label="Kata Sandi">
+              <Input
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="••••••••"
+                autoComplete="current-password"
+                enterKeyHint="go"
+                required
+              />
+            </Field>
+            <Button type="submit" size="lg" className="w-full" disabled={busy || authLoading}>
+              {busy ? "Memproses…" : "Masuk"}
+            </Button>
+          </form>
+          <p className="mt-4 text-center text-sm text-muted">
+            Akun dibuat oleh admin — hubungi admin jika belum punya akun.
+          </p>
+        </Card>
+      </div>
+    </div>
+  );
+}

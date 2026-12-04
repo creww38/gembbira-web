@@ -1,0 +1,169 @@
+"use client";
+import { useEffect, useState, type ReactNode } from "react";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { Bell, Droplets, Home, Plus, Sprout, User, UtensilsCrossed } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { useAuth, useCurrentUser } from "@/lib/auth";
+import { listNotifications } from "@/lib/api";
+import { ConfigError } from "./ConfigError";
+
+export { useCurrentUser };
+
+const TABS = [
+  { href: "/dashboard", label: "Beranda", icon: Home },
+  { href: "/pakan", label: "Pakan", icon: UtensilsCrossed },
+  { href: "/penyiraman", label: "Siram", icon: Droplets },
+  { href: "/profil", label: "Profil", icon: User },
+];
+
+export function AppShell({ children, title, subtitle }: { children: ReactNode; title: string; subtitle?: string }) {
+  const pathname = usePathname();
+  const router = useRouter();
+  const { user, token, loading, configError, apiError } = useAuth();
+  const [unread, setUnread] = useState(0);
+
+  useEffect(() => {
+    if (!user) router.replace("/login");
+  }, [user, router]);
+
+  useEffect(() => {
+    if (!token) return;
+    let alive = true;
+    const poll = async () => {
+      try {
+        const { unread: u } = await listNotifications(token);
+        if (alive) setUnread(u);
+      } catch {
+        /* badge diam-diam kosong bila backend belum terjangkau */
+      }
+    };
+    void poll();
+    const t = setInterval(poll, 30_000);
+    return () => {
+      alive = false;
+      clearInterval(t);
+    };
+  }, [token]);
+
+  if (configError.length > 0) return <ConfigError missing={configError} />;
+  if (apiError) return <ConfigError apiError={apiError} />;
+  if (loading || !user) {
+    return (
+      <div className="flex min-h-dvh items-center justify-center bg-cream text-muted">Memuat…</div>
+    );
+  }
+
+  const initials = user.full_name
+    .split(" ")
+    .map((w) => w[0])
+    .slice(0, 2)
+    .join("");
+
+  return (
+    <div className="min-h-dvh bg-[#dfe3d8]">
+      <p className="hidden px-4 pb-1 pt-4 text-center text-xs text-[#5b6b60] sm:block">
+        Dirancang untuk HP — buka di ponsel untuk pengalaman penuh
+      </p>
+      <div className="mx-auto flex min-h-dvh w-full max-w-[480px] flex-col bg-cream shadow-[0_0_40px_rgba(23,37,28,0.12)] sm:min-h-[calc(100dvh-2rem)]">
+        <header
+          className="sticky top-0 z-30 border-b border-border bg-white/95 backdrop-blur"
+          style={{ paddingTop: "env(safe-area-inset-top, 0px)" }}
+        >
+          <div className="flex items-center gap-3 px-4 py-3">
+            <Link href="/dashboard" className="flex min-w-0 flex-1 items-center gap-2">
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-forest text-white">
+                <Sprout className="size-6" />
+              </span>
+              <span className="min-w-0">
+                <span className="block truncate text-base font-bold leading-tight tracking-wide text-ink">
+                  GEMBBIRA
+                </span>
+                <span className="block truncate text-xs leading-tight text-muted">{title}</span>
+              </span>
+            </Link>
+            <button
+              aria-label={`Notifikasi, ${unread} belum dibaca`}
+              onClick={() => router.push("/notifikasi")}
+              className="relative flex min-h-11 min-w-11 items-center justify-center rounded-full text-ink"
+            >
+              <Bell className="size-6" />
+              {unread > 0 && (
+                <span className="absolute right-0.5 top-0.5 flex size-5 items-center justify-center rounded-full bg-[#dc2626] text-[11px] font-bold text-white">
+                  {unread > 9 ? "9+" : unread}
+                </span>
+              )}
+            </button>
+            <Link
+              href="/profil"
+              aria-label="Profil"
+              className="flex size-11 shrink-0 items-center justify-center rounded-full bg-forest text-sm font-bold text-white"
+            >
+              {initials}
+            </Link>
+          </div>
+          {subtitle && <p className="truncate px-4 pb-3 text-sm text-muted">{subtitle}</p>}
+        </header>
+
+        <main className="flex-1 px-4 pb-28 pt-5">{children}</main>
+
+        <footer className="px-4 pb-28 text-center text-xs text-muted">
+          GEMBBIRA · Grow Better, Build Smarter · Asia/Jakarta (WIB)
+        </footer>
+
+        <nav
+          aria-label="Navigasi bawah"
+          className="fixed bottom-0 left-1/2 z-40 w-full max-w-[480px] -translate-x-1/2 border-t border-border bg-white"
+          style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)" }}
+        >
+          <div className="grid grid-cols-5 items-end">
+            {TABS.slice(0, 2).map((item) => {
+              const active = pathname === item.href;
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className={cn(
+                    "flex min-h-14 flex-col items-center justify-center gap-0.5 py-2 text-[11px] font-semibold",
+                    active ? "text-primary" : "text-muted",
+                  )}
+                >
+                  <item.icon className="size-6" />
+                  {item.label}
+                </Link>
+              );
+            })}
+            <Link
+              href="/lapor"
+              aria-label="Lapor aktivitas"
+              className="flex flex-col items-center justify-center pb-2"
+            >
+              <span className="flex size-14 -translate-y-3 items-center justify-center rounded-full bg-forest text-white shadow-lg ring-4 ring-cream">
+                <Plus className="size-7" />
+              </span>
+              <span className={cn("text-[11px] font-semibold", pathname === "/lapor" ? "text-primary" : "text-muted")}>
+                Lapor
+              </span>
+            </Link>
+            {TABS.slice(2).map((item) => {
+              const active = pathname === item.href;
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className={cn(
+                    "flex min-h-14 flex-col items-center justify-center gap-0.5 py-2 text-[11px] font-semibold",
+                    active ? "text-primary" : "text-muted",
+                  )}
+                >
+                  <item.icon className="size-6" />
+                  {item.label}
+                </Link>
+              );
+            })}
+          </div>
+        </nav>
+      </div>
+    </div>
+  );
+}

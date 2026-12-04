@@ -1,0 +1,11 @@
+node_modules/
+.next/
+out/
+dist/
+backend/node_modules/
+backend/dist/
+.env.local
+.env*.local
+backend/.env
+backend/.env.local
+.DS_Store
