@@ -127,7 +127,15 @@ piket hari ini (Asia/Jakarta) di bagian atas.
 Dipakai waktu default pagi **07:00** dan sore **15:00 WIB** (label jelas di
 aplikasi dan di seed). Admin bisa mengubah jam tiap jadwal di halaman Jadwal.
 
-**Cara import (produksi, tanpa data demo):**
+**Akun login siswa (40 akun sekaligus):** jalankan
+`node supabase/piket/create_student_accounts.mjs` dari folder repo (butuh
+`SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY` di environment — kunci hanya
+dipakai di laptopmu, jangan dikirim ke chat atau di-commit). Script membuat
+akun Auth tiap siswa (email dari CSV, kata sandi acak), memetakan
+`activity_schedules.assigned_to` dari UUID placeholder ke id akun asli, dan
+menulis daftar akun ke `akun_siswa.csv` untuk dibagikan. Pratinjau dulu
+dengan `--dry-run`. Syarat: migrasi 0003 + 0004 sudah dijalankan. Aman
+dijalankan ulang (akun yang sudah ada dipakai lagi).
 
 ```bash
 # 1. Jalankan migrasi 0001, 0002, 0003, lalu 0004 (di Supabase SQL Editor)
@@ -140,11 +148,14 @@ aplikasi dan di seed). Admin bisa mengubah jam tiap jadwal di halaman Jadwal.
 
 **PENTING — akun siswa:** `profile_id` di seed adalah UUID deterministik
 (uuid v5 dari nama siswa), **bukan** akun Supabase Auth sungguhan, dan
-`email_placeholder` (`nama@piket.gembbira.local`) bukan email asli. Saat akun
-Auth tiap siswa dibuat (Dashboard > Authentication > Users — profil dibuat
-otomatis oleh trigger), **ganti `profiles.id` dan `assigned_to` di
-`activity_schedules` dengan `auth.users.id` yang asli**, serta ganti emailnya.
-Jangan memakai UUID seed untuk login.
+`email_placeholder` (`nama@piket.gembbira.local`) bukan email asli. Jangan
+memakai UUID seed untuk login. Cara otomatis: jalankan
+`node supabase/piket/create_student_accounts.mjs` (lihat di atas) — script
+itu membuat akun Auth-nya dan memetakan `profiles.id` + `assigned_to` ke
+`auth.users.id` yang asli. Cara manual: buat akun di Dashboard >
+Authentication > Users (profil dibuat otomatis oleh trigger), lalu ganti
+`profiles.id` dan `assigned_to` di `activity_schedules` dengan id asli,
+serta ganti emailnya.
 
 **Penandatangan dokumen (arsip, bukan pengguna aplikasi):** Pembina Pramuka
 Muhammad Ridloi, S.Pd.I; Waka Kesiswaan Arsad Hapandy, S.Pd; Kepala MA

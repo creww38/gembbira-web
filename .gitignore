@@ -8,4 +8,7 @@ backend/dist/
 .env*.local
 backend/.env
 backend/.env.local
+# Daftar kata sandi akun siswa (dibuat script piket) — JANGAN commit.
+akun_siswa.csv
+supabase/piket/akun_siswa.csv
 .DS_Store
