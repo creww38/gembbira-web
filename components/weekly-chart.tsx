@@ -47,13 +47,13 @@ export function WeeklyChart({
     <div className="h-56 w-full">
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={days} margin={{ top: 8, right: 4, left: -20, bottom: 0 }}>
-          <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" vertical={false} />
-          <XAxis dataKey="label" tick={{ fontSize: 11 }} interval={0} />
-          <YAxis allowDecimals={false} tick={{ fontSize: 11 }} width={32} />
+          <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" vertical={false} />
+          <XAxis dataKey="label" tick={{ fontSize: 11, fill: "var(--color-muted)" }} interval={0} />
+          <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: "var(--color-muted)" }} width={32} />
           <Tooltip />
           <Legend wrapperStyle={{ fontSize: 12 }} />
-          <Bar dataKey="Pakan" fill="#16A34A" radius={[6, 6, 0, 0]} />
-          <Bar dataKey="Siram" fill="#14532D" radius={[6, 6, 0, 0]} />
+          <Bar dataKey="Pakan" fill="var(--color-primary)" radius={[6, 6, 0, 0]} />
+          <Bar dataKey="Siram" fill="var(--color-forest)" radius={[6, 6, 0, 0]} />
           <Bar dataKey="Lainnya" fill="#65A30D" radius={[6, 6, 0, 0]} />
         </BarChart>
       </ResponsiveContainer>

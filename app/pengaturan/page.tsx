@@ -1,24 +1,21 @@
 "use client";
-import { useCallback, useEffect, useRef, useState } from "react";
-import Image from "next/image";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import {
   BadgeCheck, CalendarCheck, CalendarRange, Camera, Crown, Flag, Flame,
-  Sparkles, Trash2, Trophy,
+  Sparkles, Trophy,
 } from "lucide-react";
 import { AppShell, useCurrentUser } from "@/components/app-shell";
+import { FotoProfilCard, TemaCard } from "@/components/profile-custom";
 import { Button, Card, Field, Input } from "@/components/ui";
 import { useToast } from "@/components/toast";
 import { useAuth } from "@/lib/auth";
 import {
   awardAchievements, createCoop, createPlot, deleteCoop, deletePlot, getHealth,
-  listCoops, listMyAchievements, listPhotos, listPlots, listReports,
-  removeAvatar, updateMe, uploadAvatar, type HealthStatus,
+  listCoops, listMyAchievements, listPhotos, listPlots, listReports, type HealthStatus,
 } from "@/lib/api";
 import { supabaseUrl } from "@/lib/config";
-import { compressImage } from "@/lib/image";
-import { ACHIEVEMENTS, THEMES, WEEKLY_QUESTS, computeStats, earnedKeys, type UserStats } from "@/lib/quests";
-import { validatePhotoFile } from "@/lib/validations";
+import { ACHIEVEMENTS, WEEKLY_QUESTS, computeStats, earnedKeys, type UserStats } from "@/lib/quests";
 import type { Coop, FarmPlot, UserAchievement } from "@/lib/types";
 
 const ACHIEVEMENT_ICONS: Record<string, typeof Flag> = {
@@ -33,7 +30,7 @@ const ACHIEVEMENT_ICONS: Record<string, typeof Flag> = {
 };
 
 export default function PengaturanPage() {
-  const { token, refresh } = useAuth();
+  const { token } = useAuth();
   const user = useCurrentUser();
   const toast = useToast();
   const canManage = user?.role !== "petugas";
@@ -47,10 +44,6 @@ export default function PengaturanPage() {
   const [plotPlant, setPlotPlant] = useState("");
   const [stats, setStats] = useState<UserStats | null>(null);
   const [earned, setEarned] = useState<Map<string, string>>(new Map());
-  const [avatarBusy, setAvatarBusy] = useState(false);
-  const [themeBusy, setThemeBusy] = useState(false);
-  const avatarInputRef = useRef<HTMLInputElement>(null);
-  const currentTheme = user?.theme && THEMES.some((t) => t.id === user.theme) ? user.theme : "hutan";
 
   const load = useCallback(async () => {
     if (!token) return;
@@ -102,56 +95,6 @@ export default function PengaturanPage() {
     void load();
   }, [load]);
 
-  async function changeAvatar(file: File | undefined) {
-    if (!token || !file) return;
-    const err = validatePhotoFile(file);
-    if (err) {
-      toast(err, "err");
-      return;
-    }
-    setAvatarBusy(true);
-    try {
-      const compressed = await compressImage(file);
-      await uploadAvatar(token, compressed);
-      await refresh();
-      toast("Foto profil diperbarui.");
-    } catch (e) {
-      toast(e instanceof Error ? e.message : "Gagal mengunggah foto profil.", "err");
-    } finally {
-      setAvatarBusy(false);
-    }
-  }
-
-  async function clearAvatar() {
-    if (!token || !user?.avatar_url || !confirm("Hapus foto profil?")) return;
-    setAvatarBusy(true);
-    try {
-      await removeAvatar(token);
-      await refresh();
-      toast("Foto profil dihapus.");
-    } catch (e) {
-      toast(e instanceof Error ? e.message : "Gagal menghapus foto profil.", "err");
-    } finally {
-      setAvatarBusy(false);
-    }
-  }
-
-  async function changeTheme(themeId: string) {
-    if (!token || themeId === currentTheme) return;
-    setThemeBusy(true);
-    try {
-      document.documentElement.dataset.theme = themeId;
-      await updateMe(token, { theme: themeId });
-      await refresh();
-      toast(`Tema diubah ke ${THEMES.find((t) => t.id === themeId)?.label ?? themeId}.`);
-    } catch (e) {
-      document.documentElement.dataset.theme = currentTheme;
-      toast(e instanceof Error ? e.message : "Gagal mengubah tema.", "err");
-    } finally {
-      setThemeBusy(false);
-    }
-  }
-
   async function addCoop(e: React.FormEvent) {
     e.preventDefault();
     if (!token || !coopName.trim()) return;
@@ -182,78 +125,8 @@ export default function PengaturanPage() {
 
   return (
     <AppShell title="Pengaturan" subtitle="Foto profil, tema, pencapaian, kandang, dan lahan.">
-      <Card className="mb-5 p-5">
-        <h2 className="font-bold">Foto Profil</h2>
-        <div className="mt-3 flex items-center gap-4">
-          {user?.avatar_url ? (
-            <Image
-              src={user.avatar_url}
-              alt="Foto profil"
-              width={64}
-              height={64}
-              className="size-16 shrink-0 rounded-full object-cover"
-              unoptimized
-            />
-          ) : (
-            <span className="flex size-16 shrink-0 items-center justify-center rounded-full bg-forest text-xl font-bold text-white">
-              {user?.full_name.split(" ").map((w) => w[0]).slice(0, 2).join("") ?? "?"}
-            </span>
-          )}
-          <div className="min-w-0">
-            <p className="text-sm font-semibold">{user?.full_name}</p>
-            <p className="truncate text-xs text-muted">{user?.email}</p>
-            <p className="mt-1 text-xs text-muted">Foto tampil di header, profil, dan verifikasi laporan.</p>
-          </div>
-        </div>
-        <input
-          ref={avatarInputRef}
-          type="file"
-          accept="image/*"
-          className="hidden"
-          onChange={(e) => {
-            void changeAvatar(e.target.files?.[0]);
-            e.target.value = "";
-          }}
-        />
-        <div className="mt-4 flex gap-2">
-          <Button type="button" disabled={avatarBusy} onClick={() => avatarInputRef.current?.click()}>
-            {avatarBusy ? "Mengunggah…" : user?.avatar_url ? "Ganti Foto" : "Pilih Foto"}
-          </Button>
-          {user?.avatar_url && (
-            <Button type="button" variant="danger" disabled={avatarBusy} onClick={() => void clearAvatar()}>
-              <Trash2 className="size-4" /> Hapus
-            </Button>
-          )}
-        </div>
-      </Card>
-
-      <Card className="mb-5 p-5">
-        <h2 className="font-bold">Tema</h2>
-        <p className="mt-1 text-xs text-muted">Warna aplikasi berubah seketika dan tersimpan di akunmu.</p>
-        <div className="mt-3 grid grid-cols-2 gap-2">
-          {THEMES.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              disabled={themeBusy}
-              onClick={() => void changeTheme(t.id)}
-              className={`flex items-center gap-3 rounded-xl border-2 px-3 py-3 text-left transition-colors disabled:opacity-60 ${
-                currentTheme === t.id ? "border-primary bg-light" : "border-border bg-white hover:bg-cream"
-              }`}
-            >
-              <span className="flex shrink-0 -space-x-1.5">
-                {t.swatches.map((c) => (
-                  <span key={c} className="size-5 rounded-full border-2 border-white" style={{ background: c }} />
-                ))}
-              </span>
-              <span className="min-w-0">
-                <span className="block text-sm font-bold">{t.label}</span>
-                <span className="block truncate text-xs text-muted">{t.desc}</span>
-              </span>
-            </button>
-          ))}
-        </div>
-      </Card>
+      <FotoProfilCard />
+      <TemaCard />
 
       <Card className="mb-5 p-5">
         <h2 className="flex items-center gap-2 font-bold">

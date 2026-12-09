@@ -10,25 +10,64 @@
   --color-border: #e3e8e0;
   --color-background: #FAFAF0;
   --color-card: #FFFFFF;
+  --color-shell: #DFE3D8;
   --font-sans: "Plus Jakarta Sans", "Inter", ui-sans-serif, system-ui, sans-serif;
 }
 /* Tema pilihan pengguna (data-theme di <html>, diterapkan dari profil).
    Utilitas Tailwind membaca token ini lewat var(), jadi cukup menimpa
-   variabelnya — seluruh aplikasi ikut berubah warna. */
+   variabelnya — seluruh aplikasi ikut berubah: latar, kartu, teks,
+   garis, tombol, dan ikon. Setiap tema punya karakter sendiri, bukan
+   sekadar warna aksen. */
 :root[data-theme="laut"] {
   --color-forest: #0c4a6e;
   --color-primary: #0284c7;
   --color-light: #e0f2fe;
+  --color-cream: #EDF5FA;
+  --color-background: #EDF5FA;
+  --color-card: #FFFFFF;
+  --color-ink: #0B2233;
+  --color-dark: #0B2233;
+  --color-muted: #54708A;
+  --color-border: #D3E3EE;
+  --color-shell: #D3E2EC;
 }
 :root[data-theme="senja"] {
   --color-forest: #7c2d12;
   --color-primary: #ea580c;
   --color-light: #ffedd5;
+  --color-cream: #FDF3E7;
+  --color-background: #FDF3E7;
+  --color-card: #FFFDF8;
+  --color-ink: #2D1A08;
+  --color-dark: #2D1A08;
+  --color-muted: #7A5C3E;
+  --color-border: #ECDCC4;
+  --color-shell: #EBD9BE;
 }
 :root[data-theme="anggur"] {
   --color-forest: #581c87;
   --color-primary: #9333ea;
   --color-light: #f3e8ff;
+  --color-cream: #F6F0FA;
+  --color-background: #F6F0FA;
+  --color-card: #FFFDFE;
+  --color-ink: #241230;
+  --color-dark: #241230;
+  --color-muted: #6E5A80;
+  --color-border: #E3D5EE;
+  --color-shell: #DECFE9;
+}
+/* Animasi pergantian tema: tema baru menyapu masuk sebagai lingkaran yang
+   mengembang dari titik ketuk (--tx/--ty diisi lib/theme.ts). */
+::view-transition-old(root) { animation: none; }
+::view-transition-new(root) { animation: theme-wipe .55s ease; }
+@keyframes theme-wipe {
+  from { clip-path: circle(0px at var(--tx, 50%) var(--ty, 50%)); }
+  to { clip-path: circle(150vmax at var(--tx, 50%) var(--ty, 50%)); }
+}
+/* Fallback untuk browser tanpa View Transitions: transisi warna 0,5 detik. */
+html.theme-animating *, html.theme-animating *::before, html.theme-animating *::after {
+  transition: background-color .5s ease, border-color .5s ease, color .5s ease !important;
 }
 html {
   -webkit-tap-highlight-color: transparent;

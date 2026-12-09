@@ -87,7 +87,7 @@ export default function Landing() {
             <div className="mt-3 overflow-hidden rounded-3xl border border-border bg-light">
               <div className="grid grid-cols-3 gap-1 p-1">
                 {[0, 1, 2].map((i) => (
-                  <div key={i} className="flex aspect-square flex-col items-center justify-center gap-1 rounded-2xl bg-[#b7e5c3] text-forest">
+                  <div key={i} className="flex aspect-square flex-col items-center justify-center gap-1 rounded-2xl bg-card text-forest">
                     <Camera className="size-7" />
                     <span className="text-[11px] font-semibold">Foto bukti {i + 1}</span>
                   </div>

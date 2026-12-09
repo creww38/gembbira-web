@@ -11,7 +11,7 @@ export function Button({ className, variant = "primary", size = "md", ...props }
         "inline-flex items-center justify-center gap-2 rounded-xl font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50",
         size === "sm" && "min-h-11 px-3 text-sm", size === "md" && "h-12 px-4 text-base", size === "lg" && "h-14 px-6 text-base",
         variant === "primary" && "bg-primary text-white hover:bg-forest",
-        variant === "secondary" && "bg-light text-forest hover:bg-[#c8f5d6]",
+        variant === "secondary" && "bg-light text-forest hover:bg-light",
         variant === "outline" && "border border-border bg-white text-ink hover:bg-cream",
         variant === "danger" && "bg-[#dc2626] text-white hover:bg-[#b91c1c]",
         variant === "ghost" && "text-ink hover:bg-cream",

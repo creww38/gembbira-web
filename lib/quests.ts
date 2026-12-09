@@ -14,14 +14,14 @@ export interface ThemeDef {
   id: string;
   label: string;
   desc: string;
-  /** Warna contoh untuk swatch di Pengaturan (forest, primary, light). */
-  swatches: [string, string, string];
+  /** Warna contoh untuk swatch di Pengaturan (forest, primary, light, latar). */
+  swatches: [string, string, string, string];
 }
 export const THEMES: ThemeDef[] = [
-  { id: "hutan", label: "Hutan", desc: "Hijau khas GEMBBIRA", swatches: ["#14532D", "#16A34A", "#DCFCE7"] },
-  { id: "laut", label: "Laut", desc: "Biru segar", swatches: ["#0c4a6e", "#0284c7", "#e0f2fe"] },
-  { id: "senja", label: "Senja", desc: "Oranye hangat", swatches: ["#7c2d12", "#ea580c", "#ffedd5"] },
-  { id: "anggur", label: "Anggur", desc: "Ungu lembut", swatches: ["#581c87", "#9333ea", "#f3e8ff"] },
+  { id: "hutan", label: "Hutan", desc: "Hijau khas GEMBBIRA", swatches: ["#14532D", "#16A34A", "#DCFCE7", "#FAFAF0"] },
+  { id: "laut", label: "Laut", desc: "Biru segar", swatches: ["#0c4a6e", "#0284c7", "#e0f2fe", "#EDF5FA"] },
+  { id: "senja", label: "Senja", desc: "Oranye hangat", swatches: ["#7c2d12", "#ea580c", "#ffedd5", "#FDF3E7"] },
+  { id: "anggur", label: "Anggur", desc: "Ungu lembut", swatches: ["#581c87", "#9333ea", "#f3e8ff", "#F6F0FA"] },
 ];
 export const THEME_IDS = THEMES.map((t) => t.id);
 export function isValidTheme(v: string | null | undefined): v is string {

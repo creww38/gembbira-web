@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Bell, ChevronRight } from "lucide-react";
 import { AppShell, useCurrentUser } from "@/components/app-shell";
+import { FotoProfilCard, TemaCard } from "@/components/profile-custom";
 import { Button, Card, Field, Input } from "@/components/ui";
 import { useToast } from "@/components/toast";
 import { useAuth } from "@/lib/auth";
@@ -119,7 +120,12 @@ export default function ProfilPage() {
         </div>
       </Card>
 
-      <Card className="mt-5 p-5">
+      <div className="mt-5">
+        <FotoProfilCard />
+        <TemaCard />
+      </div>
+
+      <Card className="p-5">
         <Link href="/notifikasi" className="flex min-h-12 items-center justify-between">
           <span className="flex items-center gap-2 font-bold">
             <Bell className="size-5 text-primary" /> Notifikasi

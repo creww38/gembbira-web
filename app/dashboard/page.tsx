@@ -107,7 +107,7 @@ export default function DashboardPage() {
       </div>
 
       {loading ? (
-        <p className="py-8 text-center text-sm text-muted">Memuat dashboard…</p>
+        <DashboardSkeleton />
       ) : error ? (
         <p className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-800">{error}</p>
       ) : (
@@ -229,6 +229,97 @@ export default function DashboardPage() {
         </>
       )}
     </AppShell>
+  );
+}
+
+/** Skeleton saat dashboard memuat — bentuknya mengikuti layout asli. */
+function DashboardSkeleton() {
+  const bar = "rounded bg-border";
+  return (
+    <div className="animate-pulse" aria-label="Memuat dashboard" aria-busy="true">
+      <div className="grid grid-cols-2 gap-3">
+        {Array.from({ length: 7 }).map((_, i) => (
+          <Card key={i} className="p-4">
+            <div className="flex items-center justify-between">
+              <div className={`h-4 w-2/3 ${bar}`} />
+              <div className="size-5 rounded-full bg-border" />
+            </div>
+            <div className={`mt-3 h-8 w-1/2 ${bar}`} />
+          </Card>
+        ))}
+      </div>
+      <Card className="mt-5 p-5">
+        <div className={`h-5 w-40 ${bar}`} />
+        <div className="mt-3 space-y-2">
+          {Array.from({ length: 6 }).map((_, i) => (
+            <div key={i} className="flex justify-between">
+              <div className={`h-4 w-32 ${bar}`} />
+              <div className={`h-4 w-16 ${bar}`} />
+            </div>
+          ))}
+        </div>
+      </Card>
+      <Card className="mt-5 p-5">
+        <div className={`h-5 w-40 ${bar}`} />
+        <div className={`mt-2 h-4 w-56 ${bar}`} />
+        <div className="mt-3 h-56 rounded-xl bg-border/60" />
+      </Card>
+      <Card className="mt-5 p-5">
+        <div className={`h-5 w-36 ${bar}`} />
+        <div className="mt-3 space-y-2">
+          {Array.from({ length: 3 }).map((_, i) => (
+            <div key={i} className="h-12 rounded-xl bg-border/60" />
+          ))}
+        </div>
+      </Card>
+      <Card className="mt-5 p-5">
+        <div className={`h-5 w-36 ${bar}`} />
+        <div className="mt-3 space-y-3">
+          {Array.from({ length: 3 }).map((_, i) => (
+            <div key={i} className="flex gap-3">
+              <div className="size-12 shrink-0 rounded-xl bg-border" />
+              <div className="flex-1 space-y-2">
+                <div className={`h-4 w-3/4 ${bar}`} />
+                <div className={`h-3 w-1/2 ${bar}`} />
+              </div>
+            </div>
+          ))}
+        </div>
+      </Card>
+      <Card className="mt-5 p-5">
+        <div className={`h-5 w-40 ${bar}`} />
+        <div className="mt-3 grid grid-cols-3 gap-2">
+          {Array.from({ length: 3 }).map((_, i) => (
+            <div key={i} className="aspect-square rounded-xl bg-border" />
+          ))}
+        </div>
+      </Card>
+      <Card className="mt-5 p-5">
+        <div className={`h-5 w-44 ${bar}`} />
+        <div className="mt-3 space-y-3">
+          {Array.from({ length: 2 }).map((_, i) => (
+            <div key={i}>
+              <div className="flex justify-between">
+                <div className={`h-4 w-28 ${bar}`} />
+                <div className={`h-4 w-16 ${bar}`} />
+              </div>
+              <div className="mt-2 h-2 rounded-full bg-border/60" />
+            </div>
+          ))}
+        </div>
+      </Card>
+      <Card className="mt-5 p-5">
+        <div className={`h-5 w-16 ${bar}`} />
+        <div className="mt-3 grid grid-cols-4 gap-3">
+          {Array.from({ length: 8 }).map((_, i) => (
+            <div key={i} className="flex flex-col items-center gap-2 rounded-2xl bg-cream px-1 py-3">
+              <div className="size-6 rounded-full bg-border" />
+              <div className={`h-3 w-10 ${bar}`} />
+            </div>
+          ))}
+        </div>
+      </Card>
+    </div>
   );
 }
 

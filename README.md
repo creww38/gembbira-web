@@ -199,6 +199,27 @@ dari v2.x agar halaman tidak perlu ditulis ulang.
 - **Langkah lanjut (belum ada):** Web Push (VAPID + service worker) — perlu
   kunci VAPID dan penyimpanan subscription per pengguna.
 
+### Kustomisasi profil di Profil juga + animasi tema + skeleton dashboard (v3.3)
+
+- Kartu **Foto Profil** dan **Tema** dipindah ke komponen bersama
+  `components/profile-custom.tsx` sehingga tersedia identik di `/pengaturan`
+  dan `/profil` (tidak ada duplikasi logika).
+- **Tema kini spesifik per pilihan**: setiap tema menimpa seluruh token —
+  latar (`cream`), kartu (`card`), teks (`ink`), teks redup (`muted`),
+  garis (`border`), aksen (`forest`/`primary`/`light`), dan latar luar
+  (`shell`) — jadi Laut terasa biru, Senja hangat, Anggur ungu, bukan
+  sekadar tombol berubah warna. Warna hardcoded yang tersisa (badge merah,
+  hijau toast, seri "Lainnya" di grafik) memang sengaja tetap.
+- **Animasi ganti tema** (`lib/theme.ts`): di browser modern memakai View
+  Transitions API — tema baru menyapu masuk sebagai lingkaran yang
+  mengembang dari tombol yang diketuk (keyframes `theme-wipe` di
+  `globals.css`); browser lama memakai fallback transisi warna 0,5 detik
+  lewat class `theme-animating`.
+- **Skeleton dashboard**: saat memuat, `/dashboard` menampilkan blok
+  berdenyut (`animate-pulse`) yang mengikuti bentuk layout asli — 7 kartu
+  statistik, kartu per-tugas, grafik, jadwal, aktivitas, dokumentasi,
+  kinerja, dan menu — bukan lagi teks "Memuat dashboard…".
+
 ### Kustomisasi profil, tema, pencapaian & quest (migrasi 0007, v3.2)
 
 Semua diatur di `/pengaturan`:

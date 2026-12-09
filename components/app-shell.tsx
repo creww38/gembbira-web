@@ -62,8 +62,8 @@ export function AppShell({ children, title, subtitle }: { children: ReactNode; t
     .join("");
 
   return (
-    <div className="min-h-dvh bg-[#dfe3d8]">
-      <p className="hidden px-4 pb-1 pt-4 text-center text-xs text-[#5b6b60] sm:block">
+    <div className="min-h-dvh bg-shell">
+      <p className="hidden px-4 pb-1 pt-4 text-center text-xs text-muted sm:block">
         Dirancang untuk HP — buka di ponsel untuk pengalaman penuh
       </p>
       <div className="mx-auto flex min-h-dvh w-full max-w-[480px] flex-col bg-cream shadow-[0_0_40px_rgba(23,37,28,0.12)] sm:min-h-[calc(100dvh-2rem)]">
