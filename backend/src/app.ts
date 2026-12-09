@@ -27,9 +27,18 @@ export function createApp(): Express {
   const app = express();
 
   app.use(helmet());
+  // Origin yang diizinkan: dari env CORS_ORIGIN, ditambah localhost:3000
+  // agar frontend yang dijalankan lokal (npm run dev) bisa memanggil API
+  // yang sudah live di Vercel tanpa kena blokir CORS. Auth JWT tetap wajib,
+  // jadi ini tidak membuka akses data ke pihak lain.
+  const allowedOrigins = [
+    ...env.CORS_ORIGIN.split(",").map((o) => o.trim()).filter(Boolean),
+    "http://localhost:3000",
+    "http://127.0.0.1:3000",
+  ];
   app.use(
     cors({
-      origin: env.CORS_ORIGIN.split(",").map((o) => o.trim()).filter(Boolean),
+      origin: [...new Set(allowedOrigins)],
       credentials: true,
     }),
   );

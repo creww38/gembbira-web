@@ -144,7 +144,8 @@ H. Badru Salam, M.Ag (NIP 198101122007101002).
 
 ## API backend (`backend/`)
 
-Base URL: `http://localhost:4000/api/v1` (env `NEXT_PUBLIC_API_URL`).
+Base URL: `https://gembbira-web.vercel.app/api/v1` (env `NEXT_PUBLIC_API_URL`).
+Lokal tetap bisa memakai `http://localhost:4000/api/v1` bila backend lokal dijalankan.
 Auth: `Authorization: Bearer <token Supabase>` di semua route kecuali
 `GET /health`. Respons sukses `{data}` / `{data, meta}`; error `{error}`.
 
@@ -215,7 +216,7 @@ Frontend (`.env.local`, dari `.env.example`):
 ```
 NEXT_PUBLIC_SUPABASE_URL=https://<project>.supabase.co
 NEXT_PUBLIC_SUPABASE_ANON_KEY=<anon key>
-NEXT_PUBLIC_API_URL=http://localhost:4000/api/v1
+NEXT_PUBLIC_API_URL=https://gembbira-web.vercel.app/api/v1
 ```
 
 Backend (`backend/.env`, dari `backend/.env.example`):

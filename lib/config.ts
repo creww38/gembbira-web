@@ -7,7 +7,10 @@ export function missingVars(): string[] {
 }
 
 export function apiUrl(): string {
-  return process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000/api/v1";
+  // Default: backend yang sudah live di Vercel. Frontend lokal tanpa
+  // .env.local pun langsung memakai API deploy, bukan localhost:4000.
+  // (Di Vercel, NEXT_PUBLIC_API_URL=/api/v1 dari env var — lihat DEPLOY_VERCEL.md.)
+  return process.env.NEXT_PUBLIC_API_URL || "https://gembbira-web.vercel.app/api/v1";
 }
 
 export function supabaseUrl(): string {

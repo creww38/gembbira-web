@@ -55,8 +55,12 @@ Browser ──> https://gembbira.vercel.app/            (Next.js, frontend)
 ```
 
 Frontend memanggil API lewat URL relatif `/api/v1`, jadi tidak ada masalah
-CORS dan tidak perlu domain backend terpisah. Di lokal, frontend tetap
-memakai `http://localhost:4000/api/v1` (lihat `lib/config.ts`).
+CORS dan tidak perlu domain backend terpisah. Di lokal, frontend memakai
+API yang sudah live di `https://gembbira-web.vercel.app/api/v1` secara default
+(lihat `lib/config.ts`) — backend lokal di `http://localhost:4000` hanya
+diperlukan kalau memang mau mengembangkan backend-nya. Supaya frontend lokal
+bisa memanggil API Vercel, backend mengizinkan origin `http://localhost:3000`
+di CORS (lihat `backend/src/app.ts`).
 
 ## 1. Supabase dulu (sekali saja)
 
