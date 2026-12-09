@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Bell, ChevronRight } from "lucide-react";
@@ -74,9 +75,20 @@ export default function ProfilPage() {
     <AppShell title="Profil Pengguna" subtitle="Informasi akun dan aktivitas Anda.">
       <Card className="p-5">
         <div className="flex items-center gap-4">
-          <span className="flex size-16 shrink-0 items-center justify-center rounded-full bg-forest text-xl font-bold text-white">
-            {user.full_name.split(" ").map((w) => w[0]).slice(0, 2).join("")}
-          </span>
+          {user.avatar_url ? (
+            <Image
+              src={user.avatar_url}
+              alt="Foto profil"
+              width={64}
+              height={64}
+              className="size-16 shrink-0 rounded-full object-cover"
+              unoptimized
+            />
+          ) : (
+            <span className="flex size-16 shrink-0 items-center justify-center rounded-full bg-forest text-xl font-bold text-white">
+              {user.full_name.split(" ").map((w) => w[0]).slice(0, 2).join("")}
+            </span>
+          )}
           <div className="min-w-0">
             <p className="truncate text-lg font-bold">{user.full_name}</p>
             <p className="truncate text-sm text-muted">{user.email}</p>

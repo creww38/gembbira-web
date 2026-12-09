@@ -9,7 +9,8 @@ export type ActivityType =
 export type ReportStatus =
   | "scheduled" | "completed" | "pending_verification" | "approved" | "rejected" | "overdue";
 
-export interface Profile { id: string; full_name: string; email: string; role: Role; is_active: boolean; created_at: string; }
+export interface Profile { id: string; full_name: string; email: string; role: Role; is_active: boolean; created_at: string; avatar_url?: string | null; theme?: string | null; }
+export interface UserAchievement { user_id: string; achievement_key: string; earned_at: string; }
 export interface Coop { id: string; name: string; description: string; created_at: string; }
 export interface FarmPlot { id: string; name: string; description: string; plant_type: string; created_at: string; }
 export interface ActivitySchedule {

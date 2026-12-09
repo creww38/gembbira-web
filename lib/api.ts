@@ -15,6 +15,8 @@
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { getSupabaseBrowser } from "./supabase";
+import { supabaseUrl } from "./config";
+import { isValidTheme } from "./quests";
 import { addDays, jakartaDateOf, jakartaDayStartUTC, jakartaParts, jakartaWeekdayISO, jakartaWeekdayShort } from "./time";
 import {
   ACTIVITY_LABEL,
@@ -28,6 +30,7 @@ import {
   type Coop,
   type FarmPlot,
   type Profile,
+  type UserAchievement,
 } from "./types";
 
 export class ApiError extends Error {
@@ -95,6 +98,8 @@ export interface HealthStatus {
 }
 
 const PHOTOS_BUCKET = "activity-documentation";
+const AVATARS_BUCKET = "avatars";
+const PROFILE_COLS = "id, full_name, email, role, is_active, created_at, avatar_url, theme";
 const ACTIVITY_TYPES: ActivityType[] = ["feeding", "watering", "cleaning", "egg_count", "weeding", "pest_monitoring"];
 const CHICKEN_TASKS = new Set<string>(["feeding", "cleaning", "egg_count"]);
 const QUANTITY_REQUIRED = new Set<string>(["feeding", "egg_count"]);
@@ -304,27 +309,92 @@ export async function getMe(_token: string | null): Promise<Profile> {
   const uid = await currentUserId(sb);
   const { data, error } = await sb
     .from("profiles")
-    .select("id, full_name, email, role, is_active, created_at")
+    .select(PROFILE_COLS)
     .eq("id", uid)
     .single();
   if (error || !data) throw new ApiError(404, "Profil belum dibuat — hubungi admin");
   return data as Profile;
 }
 
-export async function updateMe(_token: string | null, body: { full_name: string }): Promise<Profile> {
+export async function updateMe(
+  _token: string | null,
+  body: { full_name?: string; avatar_url?: string | null; theme?: string },
+): Promise<Profile> {
   const sb = sbOrThrow();
   const uid = await currentUserId(sb);
-  const name = body.full_name?.trim() ?? "";
-  if (!name) throw new ApiError(400, "Nama lengkap wajib diisi");
-  if (name.length > 100) throw new ApiError(400, "Nama lengkap maksimal 100 karakter");
+  const patch: Record<string, unknown> = {};
+  if (body.full_name !== undefined) {
+    const name = body.full_name?.trim() ?? "";
+    if (!name) throw new ApiError(400, "Nama lengkap wajib diisi");
+    if (name.length > 100) throw new ApiError(400, "Nama lengkap maksimal 100 karakter");
+    patch.full_name = name;
+  }
+  if (body.avatar_url !== undefined) {
+    const url = body.avatar_url?.trim() || null;
+    if (url && url.length > 1000) throw new ApiError(400, "URL foto profil terlalu panjang");
+    patch.avatar_url = url;
+  }
+  if (body.theme !== undefined) {
+    if (!isValidTheme(body.theme)) throw new ApiError(400, "Tema tidak dikenal");
+    patch.theme = body.theme;
+  }
+  if (Object.keys(patch).length === 0) throw new ApiError(400, "Tidak ada perubahan");
   const { data, error } = await sb
     .from("profiles")
-    .update({ full_name: name })
+    .update(patch)
     .eq("id", uid)
-    .select("id, full_name, email, role, is_active, created_at")
+    .select(PROFILE_COLS)
     .single();
   if (error || !data) throw toApiError(error, "Gagal memperbarui profil");
   return data as Profile;
+}
+
+// --- Foto profil (bucket PUBLIC 'avatars': <user_id>/avatar.jpg) ---
+export async function uploadAvatar(_token: string | null, file: File): Promise<string> {
+  const sb = sbOrThrow();
+  const me = await getMe(null);
+  if (!file.type.startsWith("image/")) throw new ApiError(400, "Hanya file gambar yang diizinkan");
+  if (file.size > 10 * 1024 * 1024) throw new ApiError(400, "File foto melebihi 10 MB");
+  const path = `${me.id}/avatar.jpg`;
+  const { error } = await sb.storage
+    .from(AVATARS_BUCKET)
+    .upload(path, file, { contentType: file.type || "image/jpeg", upsert: true });
+  if (error) throw new ApiError(400, error.message);
+  const url = `${supabaseUrl()}/storage/v1/object/public/${AVATARS_BUCKET}/${path}`;
+  await updateMe(null, { avatar_url: url });
+  return url;
+}
+
+export async function removeAvatar(_token: string | null): Promise<void> {
+  const sb = sbOrThrow();
+  const me = await getMe(null);
+  await sb.storage.from(AVATARS_BUCKET).remove([`${me.id}/avatar.jpg`]);
+  await updateMe(null, { avatar_url: null });
+}
+
+// --- Pencapaian (tabel user_achievements) ---
+export async function listMyAchievements(_token: string | null): Promise<UserAchievement[]> {
+  const sb = sbOrThrow();
+  const me = await getMe(null);
+  const { data, error } = await sb
+    .from("user_achievements")
+    .select("user_id, achievement_key, earned_at")
+    .eq("user_id", me.id)
+    .order("earned_at", { ascending: true });
+  if (error) throw toApiError(error, "Gagal memuat pencapaian");
+  return (data ?? []) as UserAchievement[];
+}
+
+/** Simpan lencana yang baru diraih (idempotent — kunci yang sudah ada dilewati). */
+export async function awardAchievements(_token: string | null, keys: string[]): Promise<void> {
+  if (!keys.length) return;
+  const sb = sbOrThrow();
+  const me = await getMe(null);
+  const { error } = await sb.from("user_achievements").upsert(
+    keys.map((k) => ({ user_id: me.id, achievement_key: k })),
+    { onConflict: "user_id,achievement_key", ignoreDuplicates: true },
+  );
+  if (error) throw toApiError(error, "Gagal menyimpan pencapaian");
 }
 
 // --- Dashboard ---

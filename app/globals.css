@@ -12,6 +12,24 @@
   --color-card: #FFFFFF;
   --font-sans: "Plus Jakarta Sans", "Inter", ui-sans-serif, system-ui, sans-serif;
 }
+/* Tema pilihan pengguna (data-theme di <html>, diterapkan dari profil).
+   Utilitas Tailwind membaca token ini lewat var(), jadi cukup menimpa
+   variabelnya — seluruh aplikasi ikut berubah warna. */
+:root[data-theme="laut"] {
+  --color-forest: #0c4a6e;
+  --color-primary: #0284c7;
+  --color-light: #e0f2fe;
+}
+:root[data-theme="senja"] {
+  --color-forest: #7c2d12;
+  --color-primary: #ea580c;
+  --color-light: #ffedd5;
+}
+:root[data-theme="anggur"] {
+  --color-forest: #581c87;
+  --color-primary: #9333ea;
+  --color-light: #f3e8ff;
+}
 html {
   -webkit-tap-highlight-color: transparent;
   -webkit-text-size-adjust: 100%;

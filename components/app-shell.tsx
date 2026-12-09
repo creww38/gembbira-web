@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState, type ReactNode } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Bell, ClipboardCheck, Droplets, Home, Plus, Sprout, User, UtensilsCrossed } from "lucide-react";
@@ -97,9 +98,13 @@ export function AppShell({ children, title, subtitle }: { children: ReactNode; t
             <Link
               href="/profil"
               aria-label="Profil"
-              className="flex size-11 shrink-0 items-center justify-center rounded-full bg-forest text-sm font-bold text-white"
+              className="flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-forest text-sm font-bold text-white"
             >
-              {initials}
+              {user?.avatar_url ? (
+                <Image src={user.avatar_url} alt="Foto profil" width={44} height={44} className="size-11 object-cover" unoptimized />
+              ) : (
+                initials
+              )}
             </Link>
           </div>
           {subtitle && <p className="truncate px-4 pb-3 text-sm text-muted">{subtitle}</p>}

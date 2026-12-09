@@ -199,6 +199,28 @@ dari v2.x agar halaman tidak perlu ditulis ulang.
 - **Langkah lanjut (belum ada):** Web Push (VAPID + service worker) — perlu
   kunci VAPID dan penyimpanan subscription per pengguna.
 
+### Kustomisasi profil, tema, pencapaian & quest (migrasi 0007, v3.2)
+
+Semua diatur di `/pengaturan`:
+
+- **Foto profil**: unggah gambar (dikompres otomatis) ke bucket PUBLIC
+  `avatars` dengan path `<user_id>/avatar.jpg`; URL publiknya disimpan di
+  `profiles.avatar_url` dan tampil di header, halaman Profil, dan
+  verifikasi laporan. Bisa diganti atau dihapus kapan saja.
+- **Tema**: 4 pilihan warna — Hutan (default), Laut, Senja, Anggur.
+  Disimpan di `profiles.theme`, diterapkan lewat `data-theme` di `<html>`
+  dan menimpa token warna Tailwind (`--color-forest`, `--color-primary`,
+  `--color-light`) di `globals.css`. Seluruh aplikasi ikut berubah warna.
+- **Pencapaian** (8 lencana, definisi di `lib/quests.ts`): Laporan Pertama,
+  Rajin Melapor (10), Legenda Piket (50), Serba Bisa (6 jenis tugas),
+  3/7 Hari Beruntun, Paling Terpercaya (5 disetujui), Fotografer Andal
+  (10 foto). Dihitung dari laporan & foto pengguna; yang baru diraih
+  disimpan permanen di tabel `user_achievements` (RLS: baca milik sendiri
+  atau admin, tulis milik sendiri).
+- **Quest mingguan** (reset tiap Senin, dihitung live dari `performed_at`
+  minggu berjalan WIB): 5 laporan, semua 6 jenis tugas, aktif 3 hari.
+  Ditampilkan sebagai bilah progres di `/pengaturan`.
+
 ### Super admin hanya memverifikasi (migrasi 0005)
 
 - Super admin **tidak bisa mengirim laporan**: tombol Lapor di navigasi
@@ -223,9 +245,12 @@ Karena tidak ada backend, semua aturan akses tinggal di database:
   siapa pun yang memberi tahu admin/super_admin.
 - Foto Storage: upload hanya ke path berawalan `user_id` sendiri; baca
   hanya pemilik atau admin.
-- Profil: pengguna hanya boleh mengubah nama sendiri (role & status aktif
-  tidak bisa diubah sendiri); admin hanya mengelola petugas; super_admin
-  mengelola semua.
+- Profil: pengguna hanya boleh mengubah nama, foto profil, dan tema
+  sendiri (role & status aktif tidak bisa diubah sendiri); admin hanya
+  mengelola petugas; super_admin mengelola semua.
+- Foto profil (bucket `avatars`, publik): upload/update/hapus hanya ke
+  path berawalan `user_id` sendiri; baca publik (tampil di header).
+- Pencapaian: baca milik sendiri atau admin; tulis hanya milik sendiri.
 - Trigger `handle_new_user()`: akun Auth baru otomatis mendapat profil
   (role `petugas`, aktif). Profil yang sudah ada tidak tersentuh.
 
@@ -243,10 +268,12 @@ Karena tidak ada backend, semua aturan akses tinggal di database:
 1. Buat project di https://supabase.com/dashboard
 2. SQL Editor → jalankan **berurutan**: `supabase/migrations/0001_init.sql`,
    `0002_api.sql`, `0003_piket.sql`, `0004_supabase_only.sql`, lalu
-   **`0005_super_admin_verify_only.sql`** (super admin hanya memverifikasi)
-   dan **`0006_report_email_trigger.sql`** (email laporan baru — jalankan
+   **`0005_super_admin_verify_only.sql`** (super admin hanya memverifikasi),
+   **`0006_report_email_trigger.sql`** (email laporan baru — jalankan
    setelah Edge Function `notify-report` di-deploy, lihat
-   `supabase/functions/notify-report/README.md`).
+   `supabase/functions/notify-report/README.md`), dan
+   **`0007_profile_custom.sql`** (foto profil, tema, pencapaian —
+   migrasi ini membuat bucket `avatars` sendiri, tidak perlu dibuat manual).
 3. (Opsional) `supabase/seed.sql` untuk kandang/lahan awal.
 4. (Piket) `supabase/piket/seed_piket.sql` untuk 40 siswa + 84 jadwal —
    baca peringatan akun siswa di bagian "Jadwal Piket" di atas.

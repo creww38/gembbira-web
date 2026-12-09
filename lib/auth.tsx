@@ -3,6 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useState, type React
 import { ApiError, getMe } from "./api";
 import { missingVars } from "./config";
 import { getAccessToken, getSupabaseBrowser, signOut as supabaseSignOut } from "./supabase";
+import { THEME_IDS } from "./quests";
 import type { Profile } from "./types";
 
 interface AuthState {
@@ -74,6 +75,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setLoading(false);
     }
   }, []);
+
+  useEffect(() => {
+    // Terapkan tema pilihan pengguna (data-theme di <html>); default 'hutan'.
+    const theme = user?.theme && THEME_IDS.includes(user.theme) ? user.theme : "hutan";
+    document.documentElement.dataset.theme = theme;
+  }, [user]);
 
   useEffect(() => {
     void refresh();
