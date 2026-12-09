@@ -4,17 +4,51 @@ Panduan ini untuk hosting **satu proyek Vercel** yang berisi keduanya:
 
 - **Frontend** Next.js (halaman-halaman GEMBBIRA).
 - **Backend** Express di `backend/` yang jalan sebagai serverless function
-  lewat `api/index.ts` — di domain yang **sama** dengan frontend, di
+  lewat `api/index.js` — di domain yang **sama** dengan frontend, di
   `https://<domain-kamu>/api/v1/...`.
 
 Tidak ada deploy live yang dilakukan dari mesin ini — semua langkah di bawah
 dijalankan sendiri oleh kamu, dari akun GitHub dan Vercel kamu.
 
+## 0b. Perbaikan v2.3 — kenapa backend sempat mati di Vercel (9 Des 2026)
+
+Deploy pertama (4 Des 2026) berhasil untuk frontend, tapi backend mati:
+`GET /api/v1/health` → 404 (halaman 404 Next.js) dan `GET /api/index` →
+500. Dua penyebabnya, keduanya sudah diperbaiki di v2.3:
+
+1. **Entry ESM crash di runtime (penyebab 500).** `api/index.ts`
+   memakai `import { createApp } from "../backend/src/app"`. Log runtime
+   Vercel: `/var/task/api/index.js:1 SyntaxError: Cannot use import
+   statement outside a module`. Vercel mentranspile file itu dengan
+   import ESM tetap utuh, tapi Node memuat hasilnya sebagai CommonJS
+   (root `package.json` tidak punya `"type": "module"`), jadi function
+   crash di setiap pemanggilan. **Perbaikan:** entry diganti ke
+   `api/index.js` (CommonJS polos):
+   `require("../backend/dist/app")` lalu `module.exports = createApp()`.
+   Tidak ada `listen()` — Vercel yang memanggil handler.
+2. **Routing tidak pernah sampai ke Express (penyebab 404).**
+   `api/index.ts` hanya terpetakan ke path `/api/index`, bukan ke
+   `/api/v1/*` — jadi sekalipun function-nya jalan, request
+   `/api/v1/health` tidak akan pernah sampai ke Express.
+   **Perbaikan:** `vercel.json` sekarang berisi rewrite
+   `{ "source": "/api/v1/:path*", "destination": "/api/index" }`.
+   Rewrite memilih function tujuannya, tapi function tetap menerima
+   path asli (`/api/v1/health`), jadi route Express cocok. Path
+   `/api/index` sendiri tetap memanggil function yang sama.
+
+Agar `api/index.js` bisa me-`require` backend, build Vercel harus
+mengkompilasi backend dulu: `vercel.json` kini berisi
+`"buildCommand": "npm run build:vercel"`, dan root `package.json`
+punya script `"build:vercel": "npx tsc -p backend/tsconfig.json &&
+next build"` (memakai TypeScript yang sudah ada di devDependencies
+root; tidak ada langkah `npm install` backend terpisah). `backend/dist/`
+tetap di-`.gitignore` — file itu dibuat saat build, bukan di-commit.
+
 ## 0. Gambaran arsitektur
 
 ```
 Browser ──> https://gembbira.vercel.app/            (Next.js, frontend)
-         └─> https://gembbira.vercel.app/api/v1/*    (Express, api/index.ts)
+         └─> https://gembbira.vercel.app/api/v1/*    (Express, api/index.js)
                         │
                         ▼
               Supabase (PostgreSQL + Auth + Storage)
@@ -78,8 +112,11 @@ license). Jangan menebak-nebak URL repo — pakai URL repo yang kamu buat.
 2. **Root Directory**: biarkan di root repo (tempat `package.json`,
    `vercel.json`, dan `api/` berada). Jangan isi `backend/`.
 3. **Framework Preset**: `Next.js` (terdeteksi otomatis).
-4. **Build Command / Output Directory**: biarkan default
-   (`npm run build`). Jangan diubah.
+4. **Build Command / Output Directory**: `vercel.json` sudah mengatur
+   `buildCommand` ke `npm run build:vercel` (kompilasi backend dulu,
+   lalu `next build`). Kalau di dashboard tertulis lain, samakan dengan
+   itu — jangan biarkan default `npm run build`, karena backend tidak
+   akan terkompilasi dan `api/index.js` akan gagal `require`.
 5. Isi **Environment Variables** (tabel di bawah), lalu **Deploy**.
 
 ## 4. Environment Variables (di Vercel → Settings → Environment Variables)
@@ -167,8 +204,9 @@ Kalau ada FAIL, script keluar dengan kode 1. Contoh untuk backend lokal
 | Gejala | Kemungkinan penyebab |
 | --- | --- |
 | Layar error setup "env var belum diisi" | `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY` belum diset di Vercel, atau belum Redeploy setelah diset. |
-| `GET /api/v1/health` 404 | Deploy gagal / `api/index.ts` tidak ikut ter-build. Cek log Build di Vercel. |
-| `GET /api/v1/health` 500 | Env var backend (`SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_ANON_KEY`) kosong/salah. Cek log Function di Vercel. |
+| `GET /api/v1/health` 404 | Deploy gagal / `api/index.js` tidak ikut ter-build, atau rewrite `/api/v1/*` di `vercel.json` hilang. Cek log Build di Vercel. |
+| `GET /api/v1/health` 500 dengan `Cannot use import statement outside a module` di log | Entry lama `api/index.ts` (ESM) masih ter-deploy. Pastikan repo sudah di v2.3 (`api/index.js` + `build:vercel`) dan deploy ulang. |
+| `GET /api/v1/health` 500 (bukan SyntaxError) | Env var backend (`SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_ANON_KEY`) kosong/salah. Cek log Function di Vercel. Catatan: `/health` sendiri tidak butuh Supabase — kalau env kosong, ia tetap 200 dengan `supabaseConfigured: false`. Jadi 500 di sini berarti crash lain, bukan env kosong. |
 | Login gagal / 403 "Profil belum dibuat" | Akun Auth ada tapi baris `profiles` belum dibuat / `id`-nya tidak sama dengan `auth.users.id`. |
 | Foto gagal diunggah | Foto melebihi batas body serverless (lihat "Keterbatasan"). Coba foto yang lebih kecil — kompresi otomatis di `lib/image.ts` biasanya sudah cukup. |
 | Notifikasi pengingat tidak muncul | Cron eksternal belum jalan / `CRON_SECRET` di cron tidak sama dengan di Vercel / jadwal di Supabase belum ada. |
@@ -195,7 +233,7 @@ Kalau ada FAIL, script keluar dengan kode 1. Contoh untuk backend lokal
 - **Filesystem read-only** (kecuali `/tmp`): tidak ada file yang disimpan
   di server. Upload foto sudah memakai `multer.memoryStorage()` (di
   memori, lalu langsung ke Supabase Storage), jadi aman.
-- **Fungsi `api/index.ts` maxDuration 10 detik** (aman untuk paket Hobby
+- **Fungsi `api/index.js` maxDuration 10 detik** (aman untuk paket Hobby
   Vercel). Query Supabase yang berat bisa timeout — sejauh ini query
   GEMBBIRA ringan.
 
@@ -206,4 +244,4 @@ Fly.io / VPS) dan frontend tetap di Vercel — caranya: set
 `NEXT_PUBLIC_API_URL` ke URL backend itu (mis.
 `https://gembbira-api.onrender.com/api/v1`) dan `CORS_ORIGIN` ke domain
 Vercel. Lihat README bagian "Deploy produksi". Cara ini tidak memakai
-`api/index.ts` sama sekali.
+`api/index.js` sama sekali.

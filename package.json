@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
+    "build:vercel": "npx tsc -p backend/tsconfig.json && next build",
     "start": "next start",
     "lint": "next lint"
   },

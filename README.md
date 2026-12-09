@@ -235,12 +235,25 @@ Tanpa nilai ini, frontend menampilkan **layar error setup produksi**
 ## Deploy ke Vercel
 
 Frontend (Next.js) **dan** backend (Express) bisa jalan dalam **satu proyek
-Vercel** — backend jadi serverless function lewat `api/index.ts`
-(`createApp()` dari `backend/src/app.ts`), di domain yang sama
-(`/api/v1`). Panduan lengkap, tabel env var, cron notifikasi, dan test kit
+Vercel** — backend jadi serverless function lewat `api/index.js`
+(CommonJS, `createApp()` dari hasil kompilasi `backend/dist/app.js`), di
+domain yang sama (`/api/v1`). Panduan lengkap, tabel env var, cron
+notifikasi, dan test kit
 ada di **[DEPLOY_VERCEL.md](DEPLOY_VERCEL.md)**. Ringkasnya: push ke
 GitHub → Import di Vercel → set `NEXT_PUBLIC_API_URL=/api/v1` (relatif) →
 Deploy → tes dengan `bash scripts/test-vercel.sh https://<domain-kamu>`.
+
+> **Perbaikan v2.3 (9 Des 2026):** backend sempat mati di Vercel
+> (`/api/v1/health` 404, `/api/index` 500) karena dua hal — (1)
+> `api/index.ts` memakai `import` ESM yang crash di runtime Node
+> Vercel ("Cannot use import statement outside a module"), dan (2)
+> `api/index.ts` hanya terpetakan ke `/api/index`, bukan ke
+> `/api/v1/*`. Diperbaiki dengan entry CommonJS `api/index.js`,
+> build Vercel yang mengkompilasi backend dulu
+> (`npm run build:vercel`), dan rewrite `/api/v1/:path*` →
+> `/api/index` di `vercel.json`. Detailnya di DEPLOY_VERCEL.md
+> bagian 0. Env var Supabase (8 var) tetap harus diisi di Settings
+> Vercel sebelum login/data bisa jalan.
 
 ## Deploy produksi
 
@@ -270,11 +283,12 @@ components/     # ui, app-shell (mobile), toast, photo-uploader,
                 # report-form, report-list, weekly-chart, ConfigError
 lib/            # types, utils, validations, image (kompres+EXIF),
                 # supabase (auth only), config, api (typed client), auth
-api/            # serverless entry Vercel: api/index.ts (Express, /api/v1)
+api/            # serverless entry Vercel: api/index.js (CommonJS, Express, /api/v1)
 backend/        # Express API: src/app.ts (createApp), src/server.ts (lokal),
                 # src/routes/*.ts, src/middleware/auth.ts, src/lib/ (supabaseAdmin,
                 # notifications, helpers, time, http)
-vercel.json     # framework nextjs, api/index.ts maxDuration 10
+vercel.json     # framework nextjs, buildCommand npm run build:vercel,
+                # api/index.js maxDuration 10, rewrite /api/v1/* -> /api/index
 scripts/test-vercel.sh # tes deployment (health 200, 401 tanpa token, / 200)
 DEPLOY_VERCEL.md # panduan deploy Vercel (satu proyek) + cron + checklist tes
 supabase/       # migrations/0001_init.sql, 0002_api.sql, seed.sql
