@@ -151,6 +151,16 @@ async function main() {
   // Pra-pemeriksaan 1: kolom `weekday` (migrasi 0003) harus sudah ada.
   const pre = await api(`/rest/v1/activity_schedules?select=weekday&limit=0`);
   if (!pre.ok) {
+    if (pre.status === 401) {
+      fail(
+        `Supabase menolak kunci (HTTP 401: ${pre.data?.message || "Invalid API key"}). ` +
+          `Ini BUKAN soal migrasi — SUPABASE_SERVICE_ROLE_KEY yang dipakai tidak cocok dengan proyek ini. ` +
+          `Periksa: (1) SUPABASE_URL harus https://<project>.supabase.co yang sama dengan tempat key diambil; ` +
+          `(2) key harus service_role key dari Dashboard → Settings → API (bukan anon key, bukan key proyek lain); ` +
+          `(3) jangan sampai ada spasi/karakter yang hilang saat menyalin; ` +
+          `(4) export harus dilakukan di terminal yang sama dengan perintah node ini.`,
+      );
+    }
     fail(
       `Tidak bisa membaca activity_schedules (HTTP ${pre.status}: ${pre.data?.message || "?"}) — ` +
         `kemungkinan migrasi 0003_piket.sql belum dijalankan. Jalankan 0003 lalu 0004 di SQL Editor, baru jalankan script ini.`,
