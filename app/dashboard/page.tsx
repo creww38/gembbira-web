@@ -37,6 +37,7 @@ export default function DashboardPage() {
   const [error, setError] = useState<string | null>(null);
   const today = todayISO();
   const isPetugas = user?.role === "petugas";
+  const isSuperAdmin = user?.role === "super_admin";
 
   useEffect(() => {
     if (!token) return;
@@ -83,16 +84,26 @@ export default function DashboardPage() {
   return (
     <AppShell title="Dashboard" subtitle={`Selamat datang, ${user?.full_name ?? ""} — ringkasan aktivitas hari ini (WIB).`}>
       <div className="mb-5 flex gap-2 no-print">
-        <Link href="/pakan" className="flex-1">
-          <span className="flex min-h-12 items-center justify-center gap-2 rounded-xl bg-primary px-4 font-semibold text-white">
-            <Plus className="size-5" /> Lapor Pakan
-          </span>
-        </Link>
-        <Link href="/penyiraman" className="flex-1">
-          <span className="flex min-h-12 items-center justify-center gap-2 rounded-xl bg-light px-4 font-semibold text-forest">
-            <Plus className="size-5" /> Lapor Siram
-          </span>
-        </Link>
+        {isSuperAdmin ? (
+          <Link href="/verifikasi" className="flex-1">
+            <span className="flex min-h-12 items-center justify-center gap-2 rounded-xl bg-forest px-4 font-semibold text-white">
+              <ClipboardCheck className="size-5" /> Verifikasi Laporan
+            </span>
+          </Link>
+        ) : (
+          <>
+            <Link href="/pakan" className="flex-1">
+              <span className="flex min-h-12 items-center justify-center gap-2 rounded-xl bg-primary px-4 font-semibold text-white">
+                <Plus className="size-5" /> Lapor Pakan
+              </span>
+            </Link>
+            <Link href="/penyiraman" className="flex-1">
+              <span className="flex min-h-12 items-center justify-center gap-2 rounded-xl bg-light px-4 font-semibold text-forest">
+                <Plus className="size-5" /> Lapor Siram
+              </span>
+            </Link>
+          </>
+        )}
       </div>
 
       {loading ? (

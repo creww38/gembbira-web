@@ -2,7 +2,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Bell, Droplets, Home, Plus, Sprout, User, UtensilsCrossed } from "lucide-react";
+import { Bell, ClipboardCheck, Droplets, Home, Plus, Sprout, User, UtensilsCrossed } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAuth, useCurrentUser } from "@/lib/auth";
 import { listNotifications } from "@/lib/api";
@@ -133,18 +133,33 @@ export function AppShell({ children, title, subtitle }: { children: ReactNode; t
                 </Link>
               );
             })}
-            <Link
-              href="/lapor"
-              aria-label="Lapor aktivitas"
-              className="flex flex-col items-center justify-center pb-2"
-            >
-              <span className="flex size-14 -translate-y-3 items-center justify-center rounded-full bg-forest text-white shadow-lg ring-4 ring-cream">
-                <Plus className="size-7" />
-              </span>
-              <span className={cn("text-[11px] font-semibold", pathname === "/lapor" ? "text-primary" : "text-muted")}>
-                Lapor
-              </span>
-            </Link>
+            {user?.role === "super_admin" ? (
+              <Link
+                href="/verifikasi"
+                aria-label="Verifikasi laporan"
+                className="flex flex-col items-center justify-center pb-2"
+              >
+                <span className="flex size-14 -translate-y-3 items-center justify-center rounded-full bg-forest text-white shadow-lg ring-4 ring-cream">
+                  <ClipboardCheck className="size-7" />
+                </span>
+                <span className={cn("text-[11px] font-semibold", pathname === "/verifikasi" ? "text-primary" : "text-muted")}>
+                  Verifikasi
+                </span>
+              </Link>
+            ) : (
+              <Link
+                href="/lapor"
+                aria-label="Lapor aktivitas"
+                className="flex flex-col items-center justify-center pb-2"
+              >
+                <span className="flex size-14 -translate-y-3 items-center justify-center rounded-full bg-forest text-white shadow-lg ring-4 ring-cream">
+                  <Plus className="size-7" />
+                </span>
+                <span className={cn("text-[11px] font-semibold", pathname === "/lapor" ? "text-primary" : "text-muted")}>
+                  Lapor
+                </span>
+              </Link>
+            )}
             {TABS.slice(2).map((item) => {
               const active = pathname === item.href;
               return (

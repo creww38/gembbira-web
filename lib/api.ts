@@ -523,6 +523,11 @@ export async function createReport(
 ): Promise<ActivityReport> {
   const sb = sbOrThrow();
   const me = await getMe(null);
+  // Super admin hanya memverifikasi laporan — tidak mengirim laporan.
+  // (Juga ditegakkan oleh RLS di migrasi 0005.)
+  if (me.role === "super_admin") {
+    throw new ApiError(403, "Super admin hanya memverifikasi laporan — laporan dikirim oleh petugas atau admin.");
+  }
   validateReportBody(body);
 
   // Validasi resubmission: laporan lama harus milik pemanggil & berstatus rejected.

@@ -1,7 +1,8 @@
 "use client";
 import Link from "next/link";
-import { CalendarDays, ChevronRight } from "lucide-react";
+import { CalendarDays, ChevronRight, ClipboardCheck } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
+import { useAuth } from "@/lib/auth";
 import { ACTIVITY_META, ACTIVITY_TYPES } from "@/lib/types";
 import { ACTIVITY_ICON } from "@/components/report-list";
 
@@ -15,6 +16,28 @@ const HREF: Record<string, string> = {
 };
 
 export default function LaporPage() {
+  const { user } = useAuth();
+
+  // Super admin hanya memverifikasi laporan — tidak mengirim laporan.
+  if (user?.role === "super_admin") {
+    return (
+      <AppShell title="Lapor Aktivitas" subtitle="Akun super admin tidak mengirim laporan.">
+        <div className="space-y-4 rounded-3xl border border-border bg-white p-5 shadow-sm">
+          <p className="text-[15px] leading-relaxed text-ink">
+            <strong>Super admin hanya memverifikasi laporan.</strong> Laporan dikirim oleh petugas dan admin,
+            lalu Anda menyetujui atau menolaknya di halaman Verifikasi. Laporan baru juga dikirim ke Gmail Anda.
+          </p>
+          <Link
+            href="/verifikasi"
+            className="flex min-h-14 items-center justify-center gap-2 rounded-2xl bg-forest px-4 py-3 text-[15px] font-semibold text-white"
+          >
+            <ClipboardCheck className="size-5" /> Buka Verifikasi
+          </Link>
+        </div>
+      </AppShell>
+    );
+  }
+
   return (
     <AppShell title="Lapor Aktivitas" subtitle="Pilih jenis tugas piket yang baru saja Anda kerjakan. Foto bukti wajib.">
       <div className="space-y-4">

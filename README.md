@@ -188,6 +188,9 @@ dari v2.x agar halaman tidak perlu ditulis ulang.
 
 - Laporan dikirim → notifikasi ke semua admin/super_admin.
 - Laporan disetujui/ditolak → notifikasi ke pelapor (beserta catatan penolakan).
+- Laporan dikirim → **email ke Gmail super_admin** (Edge Function
+  `notify-report` + trigger migrasi 0006, lewat Resend — lihat
+  `supabase/functions/notify-report/README.md` untuk setup sekali saja).
 - Jadwal segera/terlewat → **NONAKTIF di v3.0** (dulu via cron
   `check-schedules` di backend; perlu Supabase Edge Function untuk
   menghidupkannya lagi).
@@ -195,6 +198,16 @@ dari v2.x agar halaman tidak perlu ditulis ulang.
   `/notifikasi`; tandai dibaca dari aplikasi.
 - **Langkah lanjut (belum ada):** Web Push (VAPID + service worker) — perlu
   kunci VAPID dan penyimpanan subscription per pengguna.
+
+### Super admin hanya memverifikasi (migrasi 0005)
+
+- Super admin **tidak bisa mengirim laporan**: tombol Lapor di navigasi
+  diganti tombol Verifikasi, halaman `/lapor` dan form laporan menampilkan
+  arahan ke Verifikasi, dan `createReport` menolak dengan 403.
+- Aturan ditegakkan juga di database (RLS migrasi 0005): insert
+  `activity_reports` dan `activity_photos` ditolak untuk super_admin.
+- Verifikasi tidak berubah: admin dan super_admin tetap bisa menyetujui /
+  menolak laporan di `/verifikasi`.
 
 ### Keamanan — RLS adalah satu-satunya penjaga (migrasi 0004)
 
@@ -229,9 +242,11 @@ Karena tidak ada backend, semua aturan akses tinggal di database:
 
 1. Buat project di https://supabase.com/dashboard
 2. SQL Editor → jalankan **berurutan**: `supabase/migrations/0001_init.sql`,
-   `0002_api.sql`, `0003_piket.sql`, lalu **`0004_supabase_only.sql`**
-   (6 jenis tugas piket + kolom `weekday`/`notes` + trigger profil +
-   RLS lengkap + kebijakan Storage).
+   `0002_api.sql`, `0003_piket.sql`, `0004_supabase_only.sql`, lalu
+   **`0005_super_admin_verify_only.sql`** (super admin hanya memverifikasi)
+   dan **`0006_report_email_trigger.sql`** (email laporan baru — jalankan
+   setelah Edge Function `notify-report` di-deploy, lihat
+   `supabase/functions/notify-report/README.md`).
 3. (Opsional) `supabase/seed.sql` untuk kandang/lahan awal.
 4. (Piket) `supabase/piket/seed_piket.sql` untuk 40 siswa + 84 jadwal —
    baca peringatan akun siswa di bagian "Jadwal Piket" di atas.

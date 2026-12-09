@@ -31,6 +31,7 @@ export function ReportForm({ type, initialReportId }: { type: ActivityType; init
   const [photoError, setPhotoError] = useState<string | null>(null);
   const isFeeding = type === "feeding";
   const isPlantTask = !isChickenTask(type);
+  const isSuperAdmin = user?.role === "super_admin";
   const plantOf = (id: string) => targets.find((t) => t.id === id)?.plant ?? "";
   const needsQuantity = meta.quantity !== "none";
 
@@ -121,6 +122,25 @@ export function ReportForm({ type, initialReportId }: { type: ActivityType; init
     } finally {
       setBusy(false);
     }
+  }
+
+  // Super admin hanya memverifikasi laporan — form tidak ditampilkan.
+  if (isSuperAdmin) {
+    return (
+      <div className="space-y-4 rounded-3xl border border-border bg-white p-5 shadow-sm">
+        <p className="text-[15px] leading-relaxed text-ink">
+          <strong>Super admin hanya memverifikasi laporan.</strong> Laporan {meta.label.toLowerCase()} dikirim
+          oleh petugas dan admin. Silakan periksa laporan yang menunggu di halaman Verifikasi.
+        </p>
+        <button
+          type="button"
+          onClick={() => router.push("/verifikasi")}
+          className="flex min-h-12 w-full items-center justify-center rounded-xl bg-forest px-4 font-semibold text-white"
+        >
+          Buka Verifikasi
+        </button>
+      </div>
+    );
   }
 
   return (
