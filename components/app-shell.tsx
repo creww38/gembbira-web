@@ -35,7 +35,7 @@ export function AppShell({ children, title, subtitle }: { children: ReactNode; t
         const { unread: u } = await listNotifications(token);
         if (alive) setUnread(u);
       } catch {
-        /* badge diam-diam kosong bila backend belum terjangkau */
+        /* badge diam-diam kosong bila Supabase belum terjangkau */
       }
     };
     void poll();

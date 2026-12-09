@@ -1,10 +1,9 @@
 "use client";
 import { AlertTriangle, RefreshCw } from "lucide-react";
-import { apiUrl } from "@/lib/config";
 import { Button } from "./ui";
 
 /**
- * Layar error konfigurasi: env Supabase hilang, atau backend tidak terjangkau.
+ * Layar error konfigurasi: env Supabase hilang, atau Supabase tidak terjangkau.
  */
 export function ConfigError({
   missing,
@@ -45,16 +44,11 @@ export function ConfigError({
             NEXT_PUBLIC_SUPABASE_URL
             <br />
             NEXT_PUBLIC_SUPABASE_ANON_KEY
-            <br />
-            NEXT_PUBLIC_API_URL
-          </p>
-          <p className="mt-2">
-            Variabel backend ada di <code className="font-mono text-xs">backend/.env.example</code>.
           </p>
           {apiError && (
             <p className="mt-2">
-              API: <code className="font-mono text-xs">{apiUrl()}</code> — pastikan backend Express berjalan di alamat
-              tersebut.
+              Supabase tidak dapat dijangkau dari aplikasi — periksa URL dan
+              anon key di atas, lalu coba lagi.
             </p>
           )}
         </div>

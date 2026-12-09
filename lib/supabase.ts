@@ -1,6 +1,6 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
-/** Auth Supabase saja — frontend tidak lagi memanggil Storage secara langsung. */
+/** Supabase (Auth + Database + Storage) — satu-satunya backend aplikasi (v3.0). */
 export function isSupabaseConfigured(): boolean {
   return Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
 }
@@ -18,7 +18,8 @@ export function getSupabaseBrowser(): SupabaseClient | null {
   return browserClient;
 }
 
-/** Token JWT sesi aktif (untuk header Authorization ke backend). */
+/** Token JWT sesi aktif (dipakai halaman sebagai bukti login; API Supabase
+ *  membaca sesi dari client yang sama). */
 export async function getAccessToken(): Promise<string | null> {
   const sb = getSupabaseBrowser();
   if (!sb) return null;

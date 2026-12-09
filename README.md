@@ -1,31 +1,39 @@
-# GEMBBIRA v2 — Grow Better, Build Smarter
+# GEMBBIRA v3.0 — Grow Better, Build Smarter (Supabase-only)
 
 Platform monitoring pemberian pakan ayam dan penyiraman tanaman berbasis
-dokumentasi foto. **v2 adalah versi produksi: mode demo sudah dihapus total.**
-Tanpa Supabase dan backend Express yang terkonfigurasi, aplikasi menampilkan
-layar error setup produksi — tidak ada data palsu.
+dokumentasi foto. **v3.0 adalah versi Supabase-only: backend Express sudah
+dihapus total.** Frontend memanggil Supabase langsung (PostgREST + Auth +
+Storage); keamanan dijaga oleh Row Level Security (RLS) di database.
+Tanpa Supabase yang terkonfigurasi, aplikasi menampilkan layar error
+setup produksi — tidak ada data palsu.
 
-> **Perubahan dari v1:** mode demo (localStorage, pengguna demo,
-> foto picsum) dihapus. Semua data kini mengalir lewat backend Express API.
-> Desain diubah menjadi **mobile-only**. Notifikasi dibuat server-side oleh API.
+> **Perubahan dari v2:** backend Express (`backend/` + `api/index.js`)
+> dihapus karena env var backend di Vercel sempat menunjuk proyek Supabase
+> yang berbeda dari frontend, sehingga token login selalu ditolak
+> (401 "Token tidak valid"). Dengan Supabase saja, tidak ada lagi backend
+> kedua yang bisa salah konfigurasi — login yang berhasil di Supabase
+> langsung berlaku untuk semua fitur. Desain tetap **mobile-only**.
+> Notifikasi event (laporan masuk/diverifikasi) tetap jalan; notifikasi
+> pengingat jadwal berbasis cron **nonaktif** sampai ada Supabase Edge
+> Function (lihat "Keterbatasan").
 
 ## Arsitektur
 
 ```
 HP (pengguna, mayoritas mobile)
   └─> Next.js 15 — web app mobile-only (max 480px, bottom tab nav)
-        └─> Express.js API  (/api/v1) — auth JWT, role, validasi, notifikasi
-              ├─> Supabase Postgres  (9 tabel + RLS)
-              ├─> Supabase Auth      (login, JWT)
+        └─> Supabase langsung (lib/api.ts, supabase-js)
+              ├─> Supabase Postgres  (9 tabel + RLS, migrasi 0001–0004)
+              ├─> Supabase Auth      (login, JWT, trigger profil otomatis)
               └─> Supabase Storage   (bucket private activity-documentation)
 ```
 
 - **Frontend:** Next.js App Router + TypeScript + Tailwind CSS v4 +
   Lucide React + Recharts. Server Components default, Client Components
   hanya bila perlu (form, upload, chart).
-- **Backend:** Express + TypeScript (`backend/`), `cors`, `helmet`,
-  `express-rate-limit`, `multer`, `zod`, Supabase JS (service-role key
-  **hanya** di backend).
+- **Backend:** tidak ada. Semua akses data lewat supabase-js dari browser,
+  dengan RLS sebagai penjaga keamanan (lihat `supabase/migrations/
+  0004_supabase_only.sql`).
 - **Database:** Supabase PostgreSQL + RLS (lihat `supabase/migrations/`).
 - **Zona waktu:** Asia/Jakarta (WIB) di seluruh aplikasi.
 
@@ -55,12 +63,12 @@ HP (pengguna, mayoritas mobile)
 | Halaman | Keterangan |
 |---|---|
 | `/` Landing | Hero mobile, contoh tampilan lapangan, strip Dokumentasi Foto, timeline cara kerja |
-| `/login` | Supabase email + kata sandi (akun dibuat admin; tanpa akun demo) |
+| `/login` | Supabase email + kata sandi (akun dibuat admin di Dashboard; tanpa akun demo) |
 | `/dashboard` | 7 statistik, grafik mingguan, jadwal hari ini, aktivitas & foto terbaru, kinerja petugas, Menu |
 | `/pakan` | Laporan pakan + foto bukti wajib (min 1, maks 5) |
 | `/penyiraman` | Laporan siram + foto bukti |
 | `/lapor` | Pilih cepat 6 tugas piket: Pakan / Siram / Bersihkan Kotoran / Catat Telur / Bersihkan Rumput / Pantau Hama |
-| `/jadwal` | Roster piket MA & MTs TARBIYATUSSHIBYAN per hari (PJ, Pramuka Jumat–Sabtu) + jadwal API; admin CRUD, petugas hanya tugasnya |
+| `/jadwal` | Roster piket MA & MTs TARBIYATUSSHIBYAN per hari (PJ, Pramuka Jumat–Sabtu) + jadwal Supabase; admin CRUD, petugas hanya tugasnya |
 | `/bersihkan` | Laporan bersihkan kotoran ayam + foto bukti |
 | `/telur` | Laporan catat telur (jumlah wajib, satuan butir) + foto bukti |
 | `/rumput` | Laporan bersihkan rumput di area tanaman + foto bukti |
@@ -68,20 +76,20 @@ HP (pengguna, mayoritas mobile)
 | `/dokumentasi` | Galeri foto + filter jenis/petugas/tanggal + detail (waktu server vs EXIF) |
 | `/verifikasi` | Admin setujui/tolak (tolak wajib catatan); laporan ditolak bisa kirim ulang |
 | `/riwayat` | Riwayat laporan + verifikasi, hitungan per hari |
-| `/laporan` | Statistik mingguan/bulanan, Export CSV (via API), cetak |
-| `/petugas` | Manajemen pengguna & role (admin/super_admin) |
-| `/pengaturan` | Kandang, lahan, info API/bucket/timezone, status backend |
+| `/laporan` | Statistik mingguan/bulanan, Export CSV (dibangun di browser), cetak |
+| `/petugas` | Daftar pengguna, aktif/nonaktif, peran (akun baru dibuat di Supabase Dashboard) |
+| `/pengaturan` | Kandang, lahan, info Supabase/bucket/timezone, status Supabase |
 | `/profil` | Profil, edit nama, statistik saya, keluar |
-| `/notifikasi` | (baru) Daftar notifikasi, tandai dibaca / semua dibaca |
+| `/notifikasi` | Daftar notifikasi, tandai dibaca / semua dibaca |
 
 **Role:** `super_admin` (semua), `admin` (jadwal, verifikasi, pengguna),
-`petugas` (jadwal & laporan miliknya sendiri). Ditegakkan di UI, middleware
-API, dan RLS Supabase.
+`petugas` (jadwal & laporan miliknya sendiri). Ditegakkan di UI dan RLS
+Supabase.
 
 **Foto:** kompresi client (canvas, maks 1600px, JPEG 0.8), validasi gambar
 saja maks 10 MB, EXIF `DateTimeOriginal` dibaca untuk membedakan waktu foto
-dari waktu laporan server. Upload lewat `POST /photos/upload` (multipart) ke
-backend → backend simpan ke bucket private → galeri memakai signed URL
+dari waktu laporan server. Upload langsung dari browser ke bucket private
+(path `<user_id>/<report_id>/<uuid>.jpg`) → galeri memakai signed URL
 (1 jam). Foto **bukan** bukti lokasi/waktu yang terverifikasi.
 
 **Tanpa IoT/sensor:** tidak ada ESP32, MQTT, suhu, kelembapan, atau kontrol
@@ -122,7 +130,7 @@ aplikasi dan di seed). Admin bisa mengubah jam tiap jadwal di halaman Jadwal.
 **Cara import (produksi, tanpa data demo):**
 
 ```bash
-# 1. Jalankan migrasi 0001, 0002, lalu 0003 (di Supabase SQL Editor)
+# 1. Jalankan migrasi 0001, 0002, 0003, lalu 0004 (di Supabase SQL Editor)
 # 2. Jalankan supabase/seed.sql (kandang & lahan)
 # 3. Jalankan supabase/piket/seed_piket.sql
 #    -> 40 profil siswa (role petugas) + 84 jadwal
@@ -133,8 +141,8 @@ aplikasi dan di seed). Admin bisa mengubah jam tiap jadwal di halaman Jadwal.
 **PENTING — akun siswa:** `profile_id` di seed adalah UUID deterministik
 (uuid v5 dari nama siswa), **bukan** akun Supabase Auth sungguhan, dan
 `email_placeholder` (`nama@piket.gembbira.local`) bukan email asli. Saat akun
-Auth tiap siswa dibuat (Dashboard > Authentication atau `POST /api/v1/users`
-sebagai super_admin), **ganti `profiles.id` dan `assigned_to` di
+Auth tiap siswa dibuat (Dashboard > Authentication > Users — profil dibuat
+otomatis oleh trigger), **ganti `profiles.id` dan `assigned_to` di
 `activity_schedules` dengan `auth.users.id` yang asli**, serta ganti emailnya.
 Jangan memakai UUID seed untuk login.
 
@@ -142,137 +150,122 @@ Jangan memakai UUID seed untuk login.
 Muhammad Ridloi, S.Pd.I; Waka Kesiswaan Arsad Hapandy, S.Pd; Kepala MA
 H. Badru Salam, M.Ag (NIP 198101122007101002).
 
-## API backend (`backend/`)
+## Supabase langsung (tanpa backend) — `lib/api.ts`
 
-Base URL: `https://gembbira-web.vercel.app/api/v1` (env `NEXT_PUBLIC_API_URL`).
-Lokal tetap bisa memakai `http://localhost:4000/api/v1` bila backend lokal dijalankan.
-Auth: `Authorization: Bearer <token Supabase>` di semua route kecuali
-`GET /health`. Respons sukses `{data}` / `{data, meta}`; error `{error}`.
+Semua fungsi di `lib/api.ts` memanggil Supabase dari browser dengan
+sesi pengguna yang sedang login. Nama + signature fungsi dipertahankan
+dari v2.x agar halaman tidak perlu ditulis ulang.
 
-| Route | Keterangan |
+| Area | Perilaku |
 |---|---|
-| `GET /health` | `{status:"ok", time, supabaseConfigured}` (tanpa auth) |
-| `GET /me`, `PUT /me` | Profil sendiri |
-| `GET /dashboard/stats` | Statistik hari ini, mingguan 7 hari, kinerja petugas |
-| `GET /reports`, `POST /reports` | Filter type/status/user/date; petugas dipaksa own |
-| `POST /reports/:id/verify` | Setujui/tolak (admin), buat verifikasi + notifikasi + log |
-| `GET /reports/export.csv` | CSV laporan |
-| `GET /verifications` | Riwayat verifikasi |
-| `GET/POST/PUT/DELETE /schedules` | Jadwal (tulis: admin) |
-| `GET /photos` | Galeri + filter |
-| `POST /photos/upload-url` | Signed upload URL Storage |
-| `POST /photos/upload` | Multipart (field `photo`, maks 10 MB, image/*) |
-| `POST /photos` | Registrasi foto setelah upload langsung |
-| `GET /notifications`, `POST /notifications/:id/read`, `POST /notifications/read-all` | Notifikasi milik sendiri |
-| `POST /notifications/check-schedules` | Admin login atau header `x-cron-secret` (cron) |
-| `GET/POST/PUT /users` | Manajemen pengguna via Supabase Admin API |
-| `GET/POST/PUT/DELETE /coops`, `/plots` | Kandang & lahan |
-| `GET /logs` | Log aktivitas (admin) |
+| `getHealth()` | Cek ringan ke Supabase → `{status:"ok", supabaseConfigured:true}` |
+| `getMe()` / `updateMe()` | Profil dari tabel `profiles` (id = `auth.uid()`); edit hanya nama |
+| `getDashboardStats()` | Agregasi di browser: laporan hari ini (WIB), mingguan 7 hari, staf aktif, top 5 petugas |
+| `listReports()` / `createReport()` | Filter type/status/user/tanggal; petugas otomatis hanya miliknya (RLS). Laporan baru → notifikasi ke semua admin |
+| `verifyReport()` | Admin saja: simpan verifikasi + ubah status laporan + notifikasi ke pelapor |
+| `exportReportsCsv()` | CSV dibangun di browser dari laporan yang sama |
+| `listVerifications()` | Riwayat verifikasi + ringkasan laporan |
+| `listSchedules()` + CRUD | Jadwal (tulis: admin); petugas hanya jadwalnya |
+| `listPhotos()` / `uploadPhoto()` | Galeri + filter; upload langsung ke Storage, path `<user_id>/<report_id>/<uuid>.jpg` |
+| `listNotifications()` + tandai dibaca | Notifikasi milik sendiri; badge polling tiap 30 detik |
+| `listUsers()` / `updateUser()` | Admin saja (ubah peran hanya super_admin; admin hanya kelola petugas) |
+| `createUser()` | **Tidak bisa dari browser** (butuh Admin API) — selalu menolak dengan panduan ke Dashboard |
+| `listCoops()` / `listPlots()` + CRUD | Kandang & lahan (tulis: admin) |
+| `listLogs()` | Log aktivitas (admin saja) |
 
-### Alur notifikasi (server-side, tanpa layanan push eksternal)
-
-API membuat baris `notifications` pada setiap kejadian:
+### Alur notifikasi (dibuat aplikasi saat kejadian, tanpa layanan push eksternal)
 
 - Laporan dikirim → notifikasi ke semua admin/super_admin.
 - Laporan disetujui/ditolak → notifikasi ke pelapor (beserta catatan penolakan).
-- Jadwal segera/terlewat → `POST /notifications/check-schedules` memeriksa
-  jadwal aktif: jatuh tempo ≤ 60 menit ke depan → "Jadwal segera"; lewat
-  > 30 menit tanpa laporan → "Jadwal terlewat" (dedupe per judul+pengguna+hari).
-  Panggil endpoint ini dari **cron hosting tiap 15 menit** dengan header
-  `x-cron-secret: <CRON_SECRET>`.
-- Frontend polling `GET /notifications` tiap 30 detik → badge lonceng +
-  halaman `/notifikasi`; tandai dibaca via API.
+- Jadwal segera/terlewat → **NONAKTIF di v3.0** (dulu via cron
+  `check-schedules` di backend; perlu Supabase Edge Function untuk
+  menghidupkannya lagi).
+- Frontend polling notifikasi tiap 30 detik → badge lonceng + halaman
+  `/notifikasi`; tandai dibaca dari aplikasi.
 - **Langkah lanjut (belum ada):** Web Push (VAPID + service worker) — perlu
   kunci VAPID dan penyimpanan subscription per pengguna.
+
+### Keamanan — RLS adalah satu-satunya penjaga (migrasi 0004)
+
+Karena tidak ada backend, semua aturan akses tinggal di database:
+
+- Petugas hanya membaca/membuat laporan miliknya; hanya admin yang bisa
+  mengubah status laporan + membuat verifikasi.
+- Petugas boleh mengubah laporannya sendiri yang berstatus `rejected`
+  (dan mengembalikannya ke `pending_verification`).
+- Jadwal: petugas hanya jadwalnya; admin CRUD semua.
+- Kandang/lahan: baca semua yang login, tulis hanya admin.
+- Notifikasi: baca hanya milik sendiri; insert hanya oleh admin, atau
+  siapa pun yang memberi tahu admin/super_admin.
+- Foto Storage: upload hanya ke path berawalan `user_id` sendiri; baca
+  hanya pemilik atau admin.
+- Profil: pengguna hanya boleh mengubah nama sendiri (role & status aktif
+  tidak bisa diubah sendiri); admin hanya mengelola petugas; super_admin
+  mengelola semua.
+- Trigger `handle_new_user()`: akun Auth baru otomatis mendapat profil
+  (role `petugas`, aktif). Profil yang sudah ada tidak tersentuh.
 
 ## Menjalankan lokal
 
 ```bash
-./setup.sh            # install frontend + backend, salin .env bila belum ada, cek env var
-./setup.sh --dev      # backend :4000 + frontend :3000
-./setup.sh --api      # backend saja
-./setup.sh --build    # build keduanya (verifikasi)
+./setup.sh            # install frontend, salin .env bila belum ada, cek env var
+./setup.sh --dev      # frontend :3000
+./setup.sh --build    # build frontend (verifikasi)
 ./run.sh              # sama dengan ./setup.sh --dev
 ```
 
 ### 1. Supabase (sekali saja)
 
 1. Buat project di https://supabase.com/dashboard
-2. SQL Editor → jalankan `supabase/migrations/0001_init.sql`, lalu
-   `supabase/migrations/0002_api.sql`, lalu `supabase/migrations/0003_piket.sql`
-   (6 jenis tugas piket + kolom `weekday`/`notes` di jadwal).
+2. SQL Editor → jalankan **berurutan**: `supabase/migrations/0001_init.sql`,
+   `0002_api.sql`, `0003_piket.sql`, lalu **`0004_supabase_only.sql`**
+   (6 jenis tugas piket + kolom `weekday`/`notes` + trigger profil +
+   RLS lengkap + kebijakan Storage).
 3. (Opsional) `supabase/seed.sql` untuk kandang/lahan awal.
 4. (Piket) `supabase/piket/seed_piket.sql` untuk 40 siswa + 84 jadwal —
    baca peringatan akun siswa di bagian "Jadwal Piket" di atas.
 4. Storage → buat bucket **PRIVATE** `activity-documentation`.
-5. Authentication → buat pengguna pertama (super_admin), lalu isi baris
-   `profiles` dengan id yang sama dengan `auth.users.id`
-   (atau buat pengguna lewat `POST /api/v1/users` sebagai super_admin).
+5. Authentication → Users → **Add user** → buat pengguna pertama, centang
+   **Auto Confirm User**. Profil dibuat otomatis oleh trigger; ubah
+   `role` menjadi `super_admin` di Table Editor → `profiles`
+   (atau lewat SQL: `update profiles set role = 'super_admin' where
+   email = 'email@kamu';`).
 
 ### 2. Env var
 
-Frontend (`.env.local`, dari `.env.example`):
+Hanya DUA variabel, di frontend (`.env.local`, dari `.env.example`):
 
 ```
 NEXT_PUBLIC_SUPABASE_URL=https://<project>.supabase.co
 NEXT_PUBLIC_SUPABASE_ANON_KEY=<anon key>
-NEXT_PUBLIC_API_URL=https://gembbira-web.vercel.app/api/v1
-```
-
-Backend (`backend/.env`, dari `backend/.env.example`):
-
-```
-SUPABASE_URL=https://<project>.supabase.co
-SUPABASE_SERVICE_ROLE_KEY=<service_role key — HANYA di backend>
-SUPABASE_ANON_KEY=<anon key>
-PORT=4000
-CORS_ORIGIN=http://localhost:3000
-CRON_SECRET=<rahasia cron, opsional>
 ```
 
 Tanpa nilai ini, frontend menampilkan **layar error setup produksi**
 (menyebut env yang hilang dan tempat mengisinya) — tidak ada data palsu.
+**Jangan pernah** menaruh service_role key di frontend.
 
 ## Deploy ke Vercel
 
-Frontend (Next.js) **dan** backend (Express) bisa jalan dalam **satu proyek
-Vercel** — backend jadi serverless function lewat `api/index.js`
-(CommonJS, `createApp()` dari hasil kompilasi `backend/dist/app.js`), di
-domain yang sama (`/api/v1`). Panduan lengkap, tabel env var, cron
-notifikasi, dan test kit
-ada di **[DEPLOY_VERCEL.md](DEPLOY_VERCEL.md)**. Ringkasnya: push ke
-GitHub → Import di Vercel → set `NEXT_PUBLIC_API_URL=/api/v1` (relatif) →
-Deploy → tes dengan `bash scripts/test-vercel.sh https://<domain-kamu>`.
+Hanya frontend (Next.js) yang di-deploy — tidak ada backend. Panduan
+lengkap, tabel env var, dan test kit ada di
+**[DEPLOY_VERCEL.md](DEPLOY_VERCEL.md)**. Ringkasnya: push ke GitHub →
+Import di Vercel → set 2 env var di atas → Deploy → tes dengan
+`bash scripts/test-vercel.sh https://<domain-kamu>`.
 
-> **Perbaikan v2.3 (9 Des 2026):** backend sempat mati di Vercel
-> (`/api/v1/health` 404, `/api/index` 500) karena dua hal — (1)
-> `api/index.ts` memakai `import` ESM yang crash di runtime Node
-> Vercel ("Cannot use import statement outside a module"), dan (2)
-> `api/index.ts` hanya terpetakan ke `/api/index`, bukan ke
-> `/api/v1/*`. Diperbaiki dengan entry CommonJS `api/index.js`,
-> build Vercel yang mengkompilasi backend dulu
-> (`npm run build:vercel`), dan rewrite `/api/v1/:path*` →
-> `/api/index` di `vercel.json`. Detailnya di DEPLOY_VERCEL.md
-> bagian 0. Env var Supabase (8 var) tetap harus diisi di Settings
-> Vercel sebelum login/data bisa jalan.
-
-## Deploy produksi
-
-- **Satu proyek Vercel (disarankan):** lihat "Deploy ke Vercel" di atas
-  dan `DEPLOY_VERCEL.md`.
-- **Alternatif — backend terpisah:** frontend (Next.js) → Vercel, set
-  `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`,
-  `NEXT_PUBLIC_API_URL` (URL backend produksi, misal
-  `https://gembbira-api.onrender.com/api/v1`). Backend (Express) →
-  Render / Railway / Fly.io / VPS: deploy folder `backend/`, start
-  command `npm run build && npm start`, set env var backend di atas
-  (PORT dari hosting). Contoh Render: Web Service, Root Directory
-  `backend`, Build `npm install && npm run build`, Start `npm start`.
-- **Cron notifikasi:** jadwalkan `POST /api/v1/notifications/check-schedules`
-  tiap 15 menit dari cron eksternal (header `x-cron-secret`) — di Vercel
-  tidak bisa pakai Vercel Cron karena tidak bisa kirim header kustom,
-  lihat `DEPLOY_VERCEL.md` langkah 5.
-- Lihat juga `PUSH_TO_GITHUB.md` untuk langkah push ke GitHub.
+> **Catatan v3.0 (9 Des 2026):** folder `backend/` dan `api/` di repo ini
+> adalah **peninggalan v2.x yang belum terhapus** (GitHub App tidak bisa
+> menghapus banyak file sekaligus). Keduanya **sudah tidak terpakai**:
+> `vercel.json` hanya berisi framework `nextjs`, `package.json` sudah
+> tidak berisi dependensi backend, dan `api/index.js` diganti penanda
+> 410. Untuk membersihkan sepenuhnya, dari laptop jalankan di folder repo:
+>
+> ```bash
+> rm -rf backend api
+> git add -A && git commit -m "Hapus folder backend + api peninggalan v2.x" && git push origin main
+> ```
+>
+> Folder `backend/` di mesin ini juga masih berisi `node_modules/` dan
+> `dist/` lokal (tidak ter-commit) — hapus sekalian bila tidak perlu.
 
 ## Struktur
 
@@ -283,41 +276,42 @@ app/            # landing, login, dashboard, pakan, penyiraman, lapor,
 components/     # ui, app-shell (mobile), toast, photo-uploader,
                 # report-form, report-list, weekly-chart, ConfigError
 lib/            # types, utils, validations, image (kompres+EXIF),
-                # supabase (auth only), config, api (typed client), auth
-api/            # serverless entry Vercel: api/index.js (CommonJS, Express, /api/v1)
-backend/        # Express API: src/app.ts (createApp), src/server.ts (lokal),
-                # src/routes/*.ts, src/middleware/auth.ts, src/lib/ (supabaseAdmin,
-                # notifications, helpers, time, http)
-vercel.json     # framework nextjs, buildCommand npm run build:vercel,
-                # api/index.js maxDuration 10, rewrite /api/v1/* -> /api/index
-scripts/test-vercel.sh # tes deployment (health 200, 401 tanpa token, / 200)
-DEPLOY_VERCEL.md # panduan deploy Vercel (satu proyek) + cron + checklist tes
-supabase/       # migrations/0001_init.sql, 0002_api.sql, seed.sql
-setup.sh run.sh # setup & jalankan (frontend + backend)
+                # supabase (Auth+DB+Storage), config, api (Supabase
+                # langsung, tanpa backend), auth, time (zona WIB)
+api/            # PENINGGALAN v2.x: api/index.js kini hanya penanda 410
+                # (lihat catatan v3.0 di atas; akan dihapus)
+backend/        # PENINGGALAN v2.x: kode Express lama, sudah tidak terpakai
+                # (lihat catatan v3.0 di atas; akan dihapus)
+vercel.json     # framework nextjs saja (tanpa buildCommand/functions/rewrites)
+scripts/test-vercel.sh # tes deployment (halaman 200, /api/index 410)
+DEPLOY_VERCEL.md # panduan deploy Vercel (frontend saja) + checklist tes
+supabase/       # migrations/0001_init.sql, 0002_api.sql, 0003_piket.sql,
+                # 0004_supabase_only.sql, seed.sql, piket/
+setup.sh run.sh # setup & jalankan frontend saja
 ```
 
-## Verifikasi (3 Des 2026, dilakukan di mesin ini)
+## Verifikasi (9 Des 2026, v3.0, dilakukan di mesin ini)
 
-- Frontend `npm run build` (env placeholder): **lolos, 18/18 halaman**
-  (15 route konten + `_not-found`; angka 18 adalah total halaman yang
-  di-generate Next, termasuk duplikasi internal saat generate).
-- Backend `npm run build` (`tsc`): **lolos**.
-- Backend `npm start` (env placeholder, port 4001): `GET /api/v1/health` →
-  **200** `{"status":"ok",...}`; `GET /api/v1/reports` tanpa token → **401**;
-  `POST /notifications/check-schedules` tanpa secret/token → **401**.
-- Frontend `next start`: `/`, `/login`, `/dashboard`, `/lapor`, `/notifikasi`
-  → **HTTP 200**; landing memuat "GEMBBIRA".
-- Grep penghapusan demo di `app/ lib/ components/ backend/src`
-  (pola: referensi data demo / pengguna demo / picsum / localStorage buatan
-  sendiri) → **tidak ada hasil**;
-  `100vh|user-scalable` → **tidak ada hasil**.
+- Frontend `npm run build`: **lolos, 22/22 halaman** (termasuk
+  `_not-found`; 19 halaman konten + duplikasi internal saat generate).
+- Grep di `app/ lib/ components/` (pola: `localhost:4000`, `/api/v1`,
+  `NEXT_PUBLIC_API_URL`, referensi backend fungsional) → **tidak ada
+  hasil** (yang tersisa hanya komentar yang menjelaskan penghapusan).
+- `createUser` hanya tersisa sebagai stub penolak di `lib/api.ts`;
+  tidak ada halaman yang mengimpornya.
+- Dependensi backend (`express`, `cors`, `helmet`, `multer`,
+  `express-rate-limit`, `dotenv`, `@types/*` terkait) sudah dihapus
+  dari root `package.json`; script `build:vercel` dihapus.
+- Deploy Vercel + tes live menyusul setelah push (lihat laporan v3.0).
 
 ## Keterbatasan
 
-- Butuh project Supabase asli + backend yang berjalan untuk menampilkan data;
-  seluruh route API yang menyentuh database/Storage/Auth **belum diuji
-  end-to-end dengan Supabase asli** (hanya env placeholder).
+- Butuh project Supabase asli + migrasi 0004 untuk menampilkan data;
+  tanpa migrasi 0004, trigger profil & kebijakan RLS/Storage baru belum ada.
+- Notifikasi pengingat jadwal (cron) **nonaktif** di v3.0 — perlu Supabase
+  Edge Function (atau pg_cron) untuk menghidupkannya lagi. Notifikasi
+  event (laporan masuk/diverifikasi) tetap jalan.
 - Notifikasi masih in-app (polling 30 detik); belum ada Web Push.
+- Pembuatan akun hanya lewat Supabase Dashboard (tidak bisa dari aplikasi).
 - Perilaku di HP asli (kamera, safe-area, keyboard) belum diuji di perangkat
   fisik — hanya dari sisi kode mengikuti skill `mobile-native`.
-- Tidak di-deploy ke Vercel/GitHub (tidak ada kredensial) — kode deploy-ready.

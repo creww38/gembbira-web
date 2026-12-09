@@ -287,9 +287,9 @@ export default function JadwalPage() {
         </Card>
       )}
       <Card className="p-5">
-        <h2 className="font-bold">{user?.role === "petugas" ? "Tugas Saya" : "Semua Jadwal (API)"}</h2>
+        <h2 className="font-bold">{user?.role === "petugas" ? "Tugas Saya" : "Semua Jadwal"}</h2>
         <p className="mt-1 text-xs text-muted">
-          Jadwal operasional dari backend. Petugas hanya melihat tugasnya sendiri.
+          Jadwal operasional dari Supabase. Petugas hanya melihat tugasnya sendiri.
         </p>
         {loading ? (
           <p className="py-6 text-center text-sm text-muted">Memuat…</p>

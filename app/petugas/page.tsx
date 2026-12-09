@@ -1,11 +1,11 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import { AppShell, useCurrentUser } from "@/components/app-shell";
-import { Button, Card, EmptyState, Field, Input, Select } from "@/components/ui";
+import { Button, Card, EmptyState } from "@/components/ui";
 import { useToast } from "@/components/toast";
 import { useAuth } from "@/lib/auth";
-import { createUser, listReports, listUsers, updateUser } from "@/lib/api";
-import { ROLE_LABEL, type Profile, type Role } from "@/lib/types";
+import { listReports, listUsers, updateUser } from "@/lib/api";
+import { ROLE_LABEL, type Profile } from "@/lib/types";
 
 export default function PetugasPage() {
   const { token } = useAuth();
@@ -16,10 +16,6 @@ export default function PetugasPage() {
   const [counts, setCounts] = useState<Record<string, number>>({});
   const [loading, setLoading] = useState(true);
   const [denied, setDenied] = useState(false);
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [role, setRole] = useState<Role>("petugas");
 
   const load = useCallback(async () => {
     if (!token) return;
@@ -44,25 +40,6 @@ export default function PetugasPage() {
   useEffect(() => {
     void load();
   }, [load]);
-
-  async function add(e: React.FormEvent) {
-    e.preventDefault();
-    if (!token) return;
-    if (!name.trim() || !email.includes("@") || password.length < 6) {
-      toast("Isi nama, email valid, dan kata sandi minimal 6 karakter.", "err");
-      return;
-    }
-    try {
-      await createUser(token, { full_name: name.trim(), email: email.trim(), password, role });
-      setName("");
-      setEmail("");
-      setPassword("");
-      toast("Pengguna berhasil ditambahkan.");
-      await load();
-    } catch (err) {
-      toast(err instanceof Error ? err.message : "Gagal menambah pengguna.", "err");
-    }
-  }
 
   async function toggle(u: Profile) {
     if (!token) return;
@@ -105,26 +82,16 @@ export default function PetugasPage() {
   return (
     <AppShell title="Manajemen Petugas" subtitle="Kelola akun pengguna, role, dan status aktif.">
       <Card className="mb-5 p-5">
-        <h2 className="mb-4 font-bold">Tambah Pengguna</h2>
-        <form onSubmit={add} className="grid gap-4">
-          <Field label="Nama Lengkap">
-            <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="cth: Joko Susilo" required />
-          </Field>
-          <Field label="Email">
-            <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="nama@gembbira.id" required />
-          </Field>
-          <Field label="Kata Sandi (min. 6 karakter)">
-            <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" required />
-          </Field>
-          <Field label="Role">
-            <Select value={role} onChange={(e) => setRole(e.target.value as Role)}>
-              <option value="petugas">Petugas</option>
-              <option value="admin">Admin</option>
-              <option value="super_admin">Super Admin</option>
-            </Select>
-          </Field>
-          <Button type="submit">Tambah</Button>
-        </form>
+        <h2 className="mb-2 font-bold">Tambah Pengguna</h2>
+        <p className="text-sm leading-relaxed text-muted">
+          Akun dibuat di Supabase Dashboard → <strong className="text-ink">Authentication → Users → Add user</strong>{" "}
+          (isi email + kata sandi, centang <strong className="text-ink">Auto Confirm User</strong>). Profil pengguna
+          dibuat otomatis dengan peran <strong className="text-ink">petugas</strong>. Untuk mengubah peran menjadi{" "}
+          <strong className="text-ink">admin</strong> atau <strong className="text-ink">super_admin</strong>, ubah
+          kolom <code className="font-mono text-xs">role</code> pada baris pengguna di Table Editor →{" "}
+          <code className="font-mono text-xs">profiles</code>. Akun baru muncul di daftar bawah setelah dibuat;
+          tombol di bawah hanya mengaktifkan/menonaktifkan akun.
+        </p>
       </Card>
       <Card className="p-5">
         <h2 className="font-bold">Daftar Pengguna ({users.length})</h2>
@@ -152,7 +119,7 @@ export default function PetugasPage() {
             ))}
           </ul>
         ) : (
-          <EmptyState title="Belum ada pengguna" desc="Tambahkan pengguna pertama." />
+          <EmptyState title="Belum ada pengguna" desc="Buat akun lewat Supabase Dashboard → Authentication → Users." />
         )}
       </Card>
     </AppShell>

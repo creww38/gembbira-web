@@ -1,17 +1,15 @@
-/** Serverless entry untuk Vercel (CommonJS).
+/**
+ * v3.0 Supabase-only — PENANDA, bukan backend.
  *
- * Kenapa .js, bukan .ts: Vercel mentranspile api/index.ts dengan
- * import ESM tetap utuh, tapi Node memuat hasilnya sebagai CommonJS
- * (root package.json tidak punya "type": "module") sehingga function
- * crash dengan "Cannot use import statement outside a module" di
- * setiap pemanggilan. File .js ini memakai require() biasa, jadi
- * aman di runtime Vercel.
+ * Backend Express sudah DIHAPUS. File ini hanya menggantikan api/index.js
+ * lama agar Vercel tidak lagi menjalankan function Express peninggalan v2.x.
+ * Aplikasi kini memanggil Supabase langsung dari browser (lib/api.ts).
  *
- * Memuat hasil kompilasi backend (backend/dist/app.js) — backend
- * dikompilasi dulu di buildCommand (lihat package.json
- * "build:vercel"). Tidak ada listen() di sini — Vercel yang memanggil
- * handler ini. Env var dibaca dari konfigurasi Vercel
- * (lihat DEPLOY_VERCEL.md). */
-const { createApp } = require("../backend/dist/app");
-
-module.exports = createApp();
+ * Folder api/ + backend/ akan dihapus dari repo sepenuhnya setelah Crew
+ * menjalankan `rm -rf api backend` di laptopnya dan push (lihat README).
+ */
+module.exports = (_req, res) => {
+  res.status(410).json({
+    error: "Backend Express sudah dihapus (v3.0 Supabase-only). Aplikasi kini memanggil Supabase langsung.",
+  });
+};

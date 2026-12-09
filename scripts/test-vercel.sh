@@ -1,21 +1,17 @@
 #!/usr/bin/env bash
-# GEMBBIRA — test-vercel.sh
-# Mengetes deployment (Vercel atau lokal) TANPA login — hanya endpoint publik
-# dan endpoint yang wajib menolak tanpa token.
+# GEMBBIRA — test-vercel.sh (v3.0 Supabase-only)
+# Mengetes deployment Vercel TANPA login — hanya halaman yang wajib bisa
+# dibuka. TIDAK ADA lagi endpoint /api/v1/* (backend Express sudah dihapus).
 #
-#   bash scripts/test-vercel.sh https://gembbira.vercel.app
-#   bash scripts/test-vercel.sh http://localhost:4000 --api-only
-#       (backend lokal saja — tidak ada halaman utama di port backend)
+#   bash scripts/test-vercel.sh https://gembbira-web.vercel.app
 #
 # Keluar 0 bila semua cek PASS, 1 bila ada yang FAIL.
 set -uo pipefail
 
 BASE="${1:-}"
-API_ONLY="${2:-}"
 if [ -z "$BASE" ]; then
-  echo "Pakai: bash scripts/test-vercel.sh <BASE_URL> [--api-only]"
-  echo "Contoh: bash scripts/test-vercel.sh https://gembbira.vercel.app"
-  echo "         bash scripts/test-vercel.sh http://localhost:4000 --api-only"
+  echo "Pakai: bash scripts/test-vercel.sh <BASE_URL>"
+  echo "Contoh: bash scripts/test-vercel.sh https://gembbira-web.vercel.app"
   exit 2
 fi
 BASE="${BASE%/}"
@@ -37,14 +33,10 @@ check() {
 }
 
 echo "== GEMBBIRA — tes deployment: $BASE =="
-check "API health (tanpa login)"                GET  "$BASE/api/v1/health"        200
-check "Laporan tanpa token (wajib ditolak)"      GET  "$BASE/api/v1/reports"        401
-check "Notifikasi tanpa token (wajib ditolak)"   GET  "$BASE/api/v1/notifications"  401
-if [ "$API_ONLY" = "--api-only" ]; then
-  echo "SKIP  Halaman utama (mode --api-only: base ini hanya backend)"
-else
-  check "Halaman utama"                         GET  "$BASE/"                      200
-fi
+check "Halaman utama"                           GET  "$BASE/"                      200
+check "Halaman login"                           GET  "$BASE/login"                 200
+check "Halaman dashboard (redirect/200)"        GET  "$BASE/dashboard"             200
+check "API lama sudah dimatikan (410)"          GET  "$BASE/api/index"             410
 
 echo "----------------------------------------"
 echo "PASS: $PASS  FAIL: $FAIL"

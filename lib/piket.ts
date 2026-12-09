@@ -1,7 +1,7 @@
 // Jadwal piket MA & MTs TARBIYATUSSHIBYAN — cerminan supabase/piket/siswa_piket.csv.
 // Sumber: JADWAL_PIKET_PEMELIHARAAN_AYAM_DAN_TANAMAN_HOLTIKU.docx.
 // Data ini HANYA untuk tampilan roster di halaman Jadwal; data operasional
-// (akun, jadwal API, laporan) tetap berasal dari Supabase + backend Express.
+// (akun, jadwal, laporan) tetap berasal dari Supabase langsung (v3.0, tanpa backend Express).
 // Jumat & Sabtu: ANGGOTA PRAMUKA MTs YATASHI — nama anggota tidak ada di dokumen.
 
 export const PIKET_SCHOOL = "MA & MTs TARBIYATUSSHIBYAN";

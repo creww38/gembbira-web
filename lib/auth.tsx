@@ -61,10 +61,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const profile = await getMe(session.access_token);
         setUser(profile);
       } catch (e) {
-        if (e instanceof ApiError && (e.status === 401 || e.status === 403)) {
-          setApiError("Sesi tidak dikenali backend (401/403). Silakan keluar lalu masuk kembali.");
+        if (e instanceof ApiError && e.status === 404) {
+          setApiError("Profil belum dibuat — hubungi admin");
+        } else if (e instanceof ApiError && e.status === 401) {
+          setApiError("Sesi tidak valid. Silakan keluar lalu masuk kembali.");
         } else {
-          setApiError(e instanceof Error ? e.message : "Gagal memuat profil dari backend.");
+          setApiError(e instanceof Error ? e.message : "Gagal memuat profil dari Supabase.");
         }
         setUser(null);
       }
@@ -86,7 +88,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         void getMe(session.access_token)
           .then(setUser)
           .catch((e: unknown) => {
-            setApiError(e instanceof Error ? e.message : "Gagal memuat profil.");
+            if (e instanceof ApiError && e.status === 404) {
+              setApiError("Profil belum dibuat — hubungi admin");
+            } else {
+              setApiError(e instanceof Error ? e.message : "Gagal memuat profil.");
+            }
             setUser(null);
           });
       }

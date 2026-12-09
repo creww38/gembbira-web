@@ -8,7 +8,7 @@ import { useAuth } from "@/lib/auth";
 import {
   createCoop, createPlot, deleteCoop, deletePlot, getHealth, listCoops, listPlots, type HealthStatus,
 } from "@/lib/api";
-import { apiUrl } from "@/lib/config";
+import { supabaseUrl } from "@/lib/config";
 import type { Coop, FarmPlot } from "@/lib/types";
 
 export default function PengaturanPage() {
@@ -39,7 +39,7 @@ export default function PengaturanPage() {
       setHealthError(null);
     } catch (e) {
       setHealth(null);
-      setHealthError(e instanceof Error ? e.message : "Backend tidak terjangkau.");
+      setHealthError(e instanceof Error ? e.message : "Supabase tidak terjangkau.");
     }
   }, [token, toast]);
 
@@ -163,13 +163,13 @@ export default function PengaturanPage() {
         <h2 className="font-bold">Penyimpanan &amp; Server</h2>
         <dl className="mt-3 space-y-2 text-sm">
           <div className="flex justify-between gap-4">
-            <dt className="text-muted">API backend</dt>
-            <dd className="break-all text-right font-semibold">{apiUrl()}</dd>
+            <dt className="text-muted">Supabase</dt>
+            <dd className="break-all text-right font-semibold">{supabaseUrl()}</dd>
           </div>
           <div className="flex justify-between gap-4">
-            <dt className="text-muted">Status backend</dt>
+            <dt className="text-muted">Status Supabase</dt>
             <dd className="font-semibold">
-              {health ? `OK — ${health.status}${health.supabaseConfigured === false ? " (Supabase belum dikonfigurasi di backend)" : ""}` : healthError ?? "Memeriksa…"}
+              {health ? `OK — ${health.status}` : healthError ?? "Memeriksa…"}
             </dd>
           </div>
           <div className="flex justify-between">
@@ -186,8 +186,9 @@ export default function PengaturanPage() {
           </div>
         </dl>
         <p className="mt-3 text-xs leading-relaxed text-muted">
-          Foto diunggah lewat backend (multipart <code className="font-mono">/photos/upload</code>) ke bucket private;
-          URL foto yang ditampilkan berasal dari backend. Lihat <Link href="/profil" className="font-semibold text-primary">Profil</Link> untuk
+          Foto diunggah langsung ke bucket Storage private{" "}
+          <code className="font-mono">activity-documentation</code>; URL foto yang ditampilkan adalah signed URL
+          (berlaku 1 jam). Lihat <Link href="/profil" className="font-semibold text-primary">Profil</Link> untuk
           keluar dari akun.
         </p>
       </Card>
