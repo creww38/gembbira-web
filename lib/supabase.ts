@@ -9,12 +9,18 @@ let browserClient: SupabaseClient | null = null;
 
 export function getSupabaseBrowser(): SupabaseClient | null {
   if (!isSupabaseConfigured()) return null;
-  if (!browserClient) {
-    browserClient = createClient(
+  // Singleton disimpan di globalThis (bukan hanya variabel modul) supaya
+  // tetap satu instance walau modul dievaluasi ulang (Fast Refresh / HMR)
+  // — dua GoTrueClient dengan storage key yang sama akan saling berebut
+  // sesi dan memicu peringatan "Multiple GoTrueClient instances".
+  const g = globalThis as unknown as { __gembbira_sb?: SupabaseClient };
+  if (!g.__gembbira_sb) {
+    g.__gembbira_sb = createClient(
       process.env.NEXT_PUBLIC_SUPABASE_URL!,
       process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
     );
   }
+  browserClient = g.__gembbira_sb;
   return browserClient;
 }
 
@@ -30,5 +36,8 @@ export async function getAccessToken(): Promise<string | null> {
 export async function signOut(): Promise<void> {
   const sb = getSupabaseBrowser();
   if (sb) await sb.auth.signOut();
-  browserClient = null;
+  // JANGAN null-kan client: instance lama masih punya interval refresh yang
+  // hidup; membuat client baru setelah logout = dua GoTrueClient aktif
+  // dengan storage key yang sama (peringatan "Multiple GoTrueClient").
+  // signOut() di atas sudah menghapus sesi dari storage.
 }
