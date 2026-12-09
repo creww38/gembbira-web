@@ -312,8 +312,16 @@ export async function getMe(_token: string | null): Promise<Profile> {
     .select(PROFILE_COLS)
     .eq("id", uid)
     .single();
-  if (error || !data) throw new ApiError(404, "Profil belum dibuat — hubungi admin");
-  return data as Profile;
+  if (!error && data) return data as Profile;
+  // Fallback: migrasi 0007 belum dijalankan (kolom avatar_url/theme belum
+  // ada) — login & dashboard tetap jalan, fitur baru menunggu migrasi.
+  const { data: legacy, error: legacyError } = await sb
+    .from("profiles")
+    .select("id, full_name, email, role, is_active, created_at")
+    .eq("id", uid)
+    .single();
+  if (legacyError || !legacy) throw new ApiError(404, "Profil belum dibuat — hubungi admin");
+  return legacy as Profile;
 }
 
 export async function updateMe(
@@ -345,7 +353,12 @@ export async function updateMe(
     .eq("id", uid)
     .select(PROFILE_COLS)
     .single();
-  if (error || !data) throw toApiError(error, "Gagal memperbarui profil");
+  if (error || !data) {
+    if (error && /avatar_url|theme|user_achievements|column .* does not exist|relation .* does not exist/i.test(error.message)) {
+      throw new ApiError(400, "Fitur ini butuh migrasi 0007 — jalankan supabase/migrations/0007_profile_custom.sql di Supabase SQL Editor.");
+    }
+    throw toApiError(error, "Gagal memperbarui profil");
+  }
   return data as Profile;
 }
 
