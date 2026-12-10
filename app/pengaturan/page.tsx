@@ -96,12 +96,13 @@ export default function PengaturanPage() {
     // Progres quest semua siswa — hanya untuk admin/super_admin.
     if (user?.role && user.role !== "petugas") {
       try {
-        const [users, allReports, allPhotos, allAch] = await Promise.all([
+        const [users, allReports, allPhotos] = await Promise.all([
           listUsers(token),
           listReports(token, { limit: 500 }),
           listPhotos(token, { limit: 500 }),
-          listAllAchievements(token),
         ]);
+        // Pencapaian opsional: bila migrasi 0007 belum jalan, hitung 0 saja.
+        const allAch = await listAllAchievements(token).catch(() => []);
         const reportsByUser = new Map<string, typeof allReports>();
         for (const r of allReports) {
           const arr = reportsByUser.get(r.user_id) ?? [];
