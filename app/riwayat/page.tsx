@@ -1,16 +1,19 @@
 "use client";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { Download } from "lucide-react";
 import { AppShell, useCurrentUser } from "@/components/app-shell";
-import { Card, Field, Input, Select } from "@/components/ui";
+import { Button, Card, Field, Input, Select } from "@/components/ui";
 import { ReportList } from "@/components/report-list";
+import { useToast } from "@/components/toast";
 import { useAuth } from "@/lib/auth";
 import { listReports, listUsers, listVerifications, type VerificationItem } from "@/lib/api";
-import { fmtDateTime } from "@/lib/utils";
-import { ACTIVITY_LABEL, type ActivityReport, type Profile } from "@/lib/types";
+import { fmtDateTime, todayISO } from "@/lib/utils";
+import { ACTIVITY_LABEL, STATUS_LABEL, type ActivityReport, type Profile } from "@/lib/types";
 
 export default function RiwayatPage() {
   const { token } = useAuth();
   const user = useCurrentUser();
+  const toast = useToast();
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [type, setType] = useState("semua");
@@ -19,6 +22,7 @@ export default function RiwayatPage() {
   const [verifications, setVerifications] = useState<VerificationItem[]>([]);
   const [staffList, setStaffList] = useState<Profile[]>([]);
   const [loading, setLoading] = useState(true);
+  const [exporting, setExporting] = useState(false);
 
   const load = useCallback(async () => {
     if (!token) return;
@@ -54,6 +58,44 @@ export default function RiwayatPage() {
       .then((u) => setStaffList(u.filter((x) => x.role === "petugas")))
       .catch(() => setStaffList([]));
   }, [token, user?.role]);
+
+  /** Unduh laporan (sesuai filter saat ini) sebagai file Excel — super admin. */
+  async function exportExcel() {
+    if (!token || exporting) return;
+    setExporting(true);
+    try {
+      const all = await listReports(token, {
+        limit: 500,
+        ...(type !== "semua" ? { type } : {}),
+        ...(staff !== "semua" ? { user_id: staff } : {}),
+        ...(from ? { from } : {}),
+        ...(to ? { to } : {}),
+      });
+      const XLSX = await import("xlsx");
+      const rows = all.map((r) => ({
+        Tanggal: new Date(r.performed_at).toLocaleString("id-ID", {
+          day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit",
+        }),
+        Petugas: r.user_name,
+        "Jenis Tugas": ACTIVITY_LABEL[r.activity_type],
+        Target: r.target_name,
+        Jumlah: r.quantity ?? "",
+        Satuan: r.unit ?? "",
+        Status: STATUS_LABEL[r.status],
+        Catatan: r.notes ?? "",
+      }));
+      const ws = XLSX.utils.json_to_sheet(rows);
+      ws["!cols"] = [{ wch: 18 }, { wch: 24 }, { wch: 18 }, { wch: 20 }, { wch: 8 }, { wch: 8 }, { wch: 20 }, { wch: 40 }];
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "Laporan");
+      XLSX.writeFile(wb, `laporan-gembbira-${todayISO()}.xlsx`);
+      toast(`Berhasil mengunduh ${rows.length} laporan (Excel).`);
+    } catch (e) {
+      toast(e instanceof Error ? e.message : "Gagal mengunduh Excel.", "err");
+    } finally {
+      setExporting(false);
+    }
+  }
 
   const perDay = useMemo(() => {
     const m = new Map<string, number>();
@@ -96,7 +138,14 @@ export default function RiwayatPage() {
         </div>
       </Card>
       <Card className="p-5">
-        <h2 className="font-bold">Daftar Laporan ({reports.length})</h2>
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="font-bold">Daftar Laporan ({reports.length})</h2>
+          {user?.role === "super_admin" && (
+            <Button type="button" size="sm" disabled={exporting || loading} onClick={() => void exportExcel()}>
+              <Download className="size-4" /> {exporting ? "Mengunduh…" : "Unduh Excel"}
+            </Button>
+          )}
+        </div>
         <div className="mt-3">
           {loading ? <p className="py-6 text-center text-sm text-muted">Memuat…</p> : <ReportList reports={reports} />}
         </div>

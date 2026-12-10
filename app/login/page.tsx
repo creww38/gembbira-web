@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Sprout } from "lucide-react";
@@ -12,10 +12,16 @@ import { ConfigError } from "@/components/ConfigError";
 export default function LoginPage() {
   const router = useRouter();
   const toast = useToast();
-  const { configError, refresh, loading: authLoading } = useAuth();
+  const { user, configError, refresh, loading: authLoading } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
+
+  // Sudah masuk tapi nyasar ke /login (mis. redirect saat sesi diperiksa):
+  // kembalikan ke dashboard, jangan tampilkan form login lagi.
+  useEffect(() => {
+    if (user) router.replace("/dashboard");
+  }, [user, router]);
 
   if (configError.length > 0) return <ConfigError missing={configError} />;
 

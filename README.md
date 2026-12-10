@@ -188,6 +188,8 @@ dari v2.x agar halaman tidak perlu ditulis ulang.
 
 - Laporan dikirim → notifikasi ke semua admin/super_admin.
 - Laporan disetujui/ditolak → notifikasi ke pelapor (beserta catatan penolakan).
+- Siswa (petugas) login → notifikasi "Siswa login" ke semua super_admin aktif
+  (sekali per sesi browser; lihat v3.4).
 - Laporan dikirim → **email ke Gmail super_admin** (Edge Function
   `notify-report` + trigger migrasi 0006, lewat Resend — lihat
   `supabase/functions/notify-report/README.md` untuk setup sekali saja).
@@ -198,6 +200,41 @@ dari v2.x agar halaman tidak perlu ditulis ulang.
   `/notifikasi`; tandai dibaca dari aplikasi.
 - **Langkah lanjut (belum ada):** Web Push (VAPID + service worker) — perlu
   kunci VAPID dan penyimpanan subscription per pengguna.
+
+### Splash screen, notifikasi login siswa, progres quest siswa, Excel Riwayat & perbaikan logout Riwayat (v3.4)
+
+- **Perbaikan bug "keluar dari aplikasi" di Riwayat super admin**: `AppShell`
+  sebelumnya mengarahkan ke `/login` begitu halaman dibuka, sebelum pemeriksaan
+  sesi selesai (`user` masih `null` saat `loading`). Sekarang pengalihan
+  menunggu `loading` selesai (`!loading && !user`); halaman `/login` juga
+  mengembalikan pengguna yang sudah masuk ke `/dashboard`. Selain itu,
+  `AuthProvider` tidak lagi menghapus profil saat `getMe` gagal sesaat
+  (mis. Supabase lambat) — profil hanya dihapus bila sesi benar-benar
+  tidak valid (401) atau profil belum ada (404).
+- **Splash screen**: saat aplikasi dibuka, tampil layar hijau GEMBBIRA
+  (logo Sprout + tagline + bilah loading) selama sesi diperiksa (minimal
+  ~0,9 detik), lalu menghilang dengan fade. Komponen `components/splash.tsx`
+  dipasang di root layout sehingga muncul di semua halaman.
+- **Notifikasi login siswa ke super admin**: saat seorang siswa (petugas)
+  login sungguhan (`SIGNED_IN`), aplikasi menyisipkan notifikasi
+  "Siswa login — \<nama\> baru saja masuk ke aplikasi" untuk semua super
+  admin aktif (fungsi `notifyStudentLogin()` di `lib/api.ts`; RLS
+  `notifications_insert` memang mengizinkan petugas memberi tahu
+  super_admin). Sekali per sesi browser (penanda `sessionStorage`,
+  dihapus saat logout) — lanjutkan sesi / refresh token tidak memicu
+  notifikasi lagi.
+- **Progres Quest Siswa di Pengaturan (admin/super_admin)**: kartu baru yang
+  menampilkan semua siswa beserta progres quest mingguan mereka
+  (laporan x/5, jenis tugas x/6, hari aktif x/3, total & disetujui, jumlah
+  lencana x/8) dengan bilah progres, diurutkan dari yang paling aktif.
+  Dihitung dari laporan, foto, dan `user_achievements` lewat fungsi baru
+  `listAllAchievements()`.
+- **Unduh Excel di Riwayat (super admin)**: tombol "Unduh Excel" di kartu
+  Daftar Laporan — mengunduh laporan sesuai filter saat ini (jenis,
+  petugas, tanggal; maks. 500 baris) sebagai `.xlsx` (paket `xlsx`,
+  dimuat dinamis agar tidak membebani bundle awal). Kolom: Tanggal,
+  Petugas, Jenis Tugas, Target, Jumlah, Satuan, Status, Catatan; nama
+  file `laporan-gembbira-YYYY-MM-DD.xlsx`.
 
 ### Kustomisasi profil di Profil juga + animasi tema + skeleton dashboard (v3.3)
 

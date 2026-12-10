@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import {
   BadgeCheck, CalendarCheck, CalendarRange, Camera, Crown, Flag, Flame,
-  Sparkles, Trophy,
+  Sparkles, Trophy, Users,
 } from "lucide-react";
 import { AppShell, useCurrentUser } from "@/components/app-shell";
 import { FotoProfilCard, TemaCard } from "@/components/profile-custom";
@@ -12,7 +12,8 @@ import { useToast } from "@/components/toast";
 import { useAuth } from "@/lib/auth";
 import {
   awardAchievements, createCoop, createPlot, deleteCoop, deletePlot, getHealth,
-  listCoops, listMyAchievements, listPhotos, listPlots, listReports, type HealthStatus,
+  listAllAchievements, listCoops, listMyAchievements, listPhotos, listPlots, listReports,
+  listUsers, type HealthStatus,
 } from "@/lib/api";
 import { supabaseUrl } from "@/lib/config";
 import { ACHIEVEMENTS, WEEKLY_QUESTS, computeStats, earnedKeys, type UserStats } from "@/lib/quests";
@@ -44,6 +45,9 @@ export default function PengaturanPage() {
   const [plotPlant, setPlotPlant] = useState("");
   const [stats, setStats] = useState<UserStats | null>(null);
   const [earned, setEarned] = useState<Map<string, string>>(new Map());
+  const [studentProgress, setStudentProgress] = useState<
+    { id: string; name: string; stats: UserStats; achievements: number }[] | null
+  >(null);
 
   const load = useCallback(async () => {
     if (!token) return;
@@ -87,6 +91,43 @@ export default function PengaturanPage() {
         }
       } catch {
         /* quest/pencapaian opsional */
+      }
+    }
+    // Progres quest semua siswa — hanya untuk admin/super_admin.
+    if (user?.role && user.role !== "petugas") {
+      try {
+        const [users, allReports, allPhotos, allAch] = await Promise.all([
+          listUsers(token),
+          listReports(token, { limit: 500 }),
+          listPhotos(token, { limit: 500 }),
+          listAllAchievements(token),
+        ]);
+        const reportsByUser = new Map<string, typeof allReports>();
+        for (const r of allReports) {
+          const arr = reportsByUser.get(r.user_id) ?? [];
+          arr.push(r);
+          reportsByUser.set(r.user_id, arr);
+        }
+        const photosByUser = new Map<string, number>();
+        for (const p of allPhotos) {
+          photosByUser.set(p.report.user_id, (photosByUser.get(p.report.user_id) ?? 0) + 1);
+        }
+        const earnedByUser = new Map<string, number>();
+        for (const a of allAch) {
+          earnedByUser.set(a.user_id, (earnedByUser.get(a.user_id) ?? 0) + 1);
+        }
+        const progress = users
+          .filter((u) => u.role === "petugas")
+          .map((u) => ({
+            id: u.id,
+            name: u.full_name,
+            stats: computeStats(reportsByUser.get(u.id) ?? [], photosByUser.get(u.id) ?? 0),
+            achievements: earnedByUser.get(u.id) ?? 0,
+          }))
+          .sort((a, b) => b.stats.weekReports - a.stats.weekReports || b.stats.totalReports - a.stats.totalReports);
+        setStudentProgress(progress);
+      } catch {
+        /* progres siswa opsional */
       }
     }
   }, [token, toast, user?.id]);
@@ -184,6 +225,46 @@ export default function PengaturanPage() {
           })}
         </ul>
       </Card>
+
+      {user?.role !== "petugas" && (
+        <Card className="mb-5 p-5">
+          <h2 className="flex items-center gap-2 font-bold">
+            <Users className="size-5 text-primary" /> Progres Quest Siswa
+          </h2>
+          <p className="mt-1 text-xs text-muted">
+            Perkembangan quest mingguan semua siswa — pantau siapa yang aktif minggu ini.
+          </p>
+          {studentProgress === null ? (
+            <p className="mt-3 text-sm text-muted">Memuat progres siswa…</p>
+          ) : studentProgress.length === 0 ? (
+            <p className="mt-3 text-sm text-muted">Belum ada siswa.</p>
+          ) : (
+            <ul className="mt-3 space-y-2">
+              {studentProgress.map((p) => {
+                const pct = Math.min(100, Math.round((p.stats.weekReports / 5) * 100));
+                return (
+                  <li key={p.id} className="rounded-xl bg-cream px-4 py-3">
+                    <div className="flex items-center justify-between gap-2 text-sm">
+                      <span className="font-semibold">{p.name}</span>
+                      <span className="shrink-0 text-muted">
+                        {p.achievements}/{ACHIEVEMENTS.length} lencana
+                      </span>
+                    </div>
+                    <div className="mt-2 h-2 overflow-hidden rounded-full bg-light">
+                      <div className="h-full rounded-full bg-primary transition-all" style={{ width: `${pct}%` }} />
+                    </div>
+                    <p className="mt-1.5 text-xs text-muted">
+                      Minggu ini: {p.stats.weekReports}/5 laporan · {p.stats.weekTypes.size}/6 jenis ·{" "}
+                      {p.stats.weekDays}/3 hari · Total {p.stats.totalReports} laporan · {p.stats.approvedReports}{" "}
+                      disetujui
+                    </p>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </Card>
+      )}
 
       <Card className="mb-5 p-5">
         <h2 className="font-bold">Kandang Ayam</h2>

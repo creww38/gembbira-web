@@ -410,6 +410,41 @@ export async function awardAchievements(_token: string | null, keys: string[]): 
   if (error) throw toApiError(error, "Gagal menyimpan pencapaian");
 }
 
+/** Semua pencapaian semua pengguna (RLS: hanya admin yang melihat semua). */
+export async function listAllAchievements(_token: string | null): Promise<UserAchievement[]> {
+  const sb = sbOrThrow();
+  const { data, error } = await sb
+    .from("user_achievements")
+    .select("user_id, achievement_key, earned_at")
+    .order("earned_at", { ascending: true });
+  if (error) throw toApiError(error, "Gagal memuat pencapaian");
+  return (data ?? []) as UserAchievement[];
+}
+
+/**
+ * Beri tahu semua super admin bahwa seorang siswa (petugas) baru saja login.
+ * Dipanggil sekali per sesi browser dari AuthProvider saat SIGNED_IN.
+ * RLS notifications_insert mengizinkan petugas memberi tahu super_admin.
+ */
+export async function notifyStudentLogin(): Promise<void> {
+  const sb = sbOrThrow();
+  const me = await getMe(null);
+  if (me.role !== "petugas") return;
+  const { data: supers, error } = await sb
+    .from("profiles")
+    .select("id")
+    .eq("role", "super_admin")
+    .eq("is_active", true);
+  if (error || !supers?.length) return;
+  const rows = (supers as { id: string }[]).map((s) => ({
+    user_id: s.id,
+    title: "Siswa login",
+    message: `${me.full_name} baru saja masuk ke aplikasi.`,
+  }));
+  const { error: insertError } = await sb.from("notifications").insert(rows);
+  if (insertError) throw toApiError(insertError, "Gagal mengirim notifikasi login");
+}
+
 // --- Dashboard ---
 export async function getDashboardStats(_token: string | null): Promise<DashboardStats> {
   const sb = sbOrThrow();

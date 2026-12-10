@@ -1,10 +1,13 @@
 "use client";
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
-import { ApiError, getMe } from "./api";
+import { ApiError, getMe, notifyStudentLogin } from "./api";
 import { missingVars } from "./config";
 import { getAccessToken, getSupabaseBrowser, signOut as supabaseSignOut } from "./supabase";
 import { THEME_IDS } from "./quests";
 import type { Profile } from "./types";
+
+/** Sekali per sesi browser: notifikasi login siswa ke super admin. */
+const LOGIN_NOTIFIED_KEY = "gembbira-login-notified";
 
 interface AuthState {
   user: Profile | null;
@@ -64,12 +67,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       } catch (e) {
         if (e instanceof ApiError && e.status === 404) {
           setApiError("Profil belum dibuat — hubungi admin");
+          setUser(null);
         } else if (e instanceof ApiError && e.status === 401) {
           setApiError("Sesi tidak valid. Silakan keluar lalu masuk kembali.");
+          setUser(null);
         } else {
+          // Gangguan sesaat (mis. Supabase lambat): jangan keluarkan pengguna
+          // — biarkan profil lama tetap dipakai, tampilkan pesan saja.
           setApiError(e instanceof Error ? e.message : "Gagal memuat profil dari Supabase.");
         }
-        setUser(null);
       }
     } finally {
       setLoading(false);
@@ -86,21 +92,41 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     void refresh();
     const sb = getSupabaseBrowser();
     if (!sb) return;
-    const { data: sub } = sb.auth.onAuthStateChange((_event, session) => {
+    const { data: sub } = sb.auth.onAuthStateChange((event, session) => {
       if (!session) {
         setUser(null);
         setToken(null);
       } else {
         setToken(session.access_token);
         void getMe(session.access_token)
-          .then(setUser)
+          .then((profile) => {
+            setUser(profile);
+            // Login siswa yang sesungguhnya (bukan lanjutkan sesi / refresh
+            // token): beri tahu semua super admin, sekali per sesi browser.
+            if (event === "SIGNED_IN" && profile.role === "petugas") {
+              try {
+                if (!sessionStorage.getItem(LOGIN_NOTIFIED_KEY)) {
+                  sessionStorage.setItem(LOGIN_NOTIFIED_KEY, "1");
+                  void notifyStudentLogin().catch(() => {
+                    /* notifikasi login opsional — gagal diam-diam */
+                  });
+                }
+              } catch {
+                /* sessionStorage tidak tersedia — lewati */
+              }
+            }
+          })
           .catch((e: unknown) => {
             if (e instanceof ApiError && e.status === 404) {
               setApiError("Profil belum dibuat — hubungi admin");
+              setUser(null);
+            } else if (e instanceof ApiError && e.status === 401) {
+              setApiError("Sesi tidak valid. Silakan keluar lalu masuk kembali.");
+              setUser(null);
             } else {
+              // Gangguan sesaat: jangan keluarkan pengguna.
               setApiError(e instanceof Error ? e.message : "Gagal memuat profil.");
             }
-            setUser(null);
           });
       }
     });
@@ -110,6 +136,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signOut = useCallback(async () => {
     await supabaseSignOut();
     // Supabase menyimpan sesinya sendiri; kami tidak menulis kunci sesi apa pun.
+    try {
+      sessionStorage.removeItem(LOGIN_NOTIFIED_KEY);
+    } catch {
+      /* abaikan */
+    }
     setUser(null);
     setToken(null);
     setApiError(null);

@@ -25,8 +25,12 @@ export function AppShell({ children, title, subtitle }: { children: ReactNode; t
   const [unread, setUnread] = useState(0);
 
   useEffect(() => {
-    if (!user) router.replace("/login");
-  }, [user, router]);
+    // Tunggu pemeriksaan sesi selesai dulu: tanpa guard `loading`, halaman
+    // yang dibuka langsung (mis. /riwayat setelah refresh) langsung
+    // melempar ke /login padahal sesi masih diperiksa — pengguna merasa
+    // "keluar dari aplikasi".
+    if (!loading && !user) router.replace("/login");
+  }, [loading, user, router]);
 
   useEffect(() => {
     if (!token) return;

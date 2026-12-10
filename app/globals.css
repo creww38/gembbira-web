@@ -69,6 +69,13 @@
 html.theme-animating *, html.theme-animating *::before, html.theme-animating *::after {
   transition: background-color .5s ease, border-color .5s ease, color .5s ease !important;
 }
+/* Bilah loading splash screen (bergerak bolak-balik). */
+.splash-bar { animation: splash-bar 1.2s ease-in-out infinite; }
+@keyframes splash-bar {
+  0% { width: 20%; margin-left: 0; }
+  50% { width: 55%; margin-left: 22%; }
+  100% { width: 20%; margin-left: 80%; }
+}
 html {
   -webkit-tap-highlight-color: transparent;
   -webkit-text-size-adjust: 100%;
