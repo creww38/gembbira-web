@@ -1,0 +1,42 @@
+-- ============================================================================
+-- GEMBBIRA — Hapus DATA TEST (laporan percobaan) agar database bersih.
+-- !!!!! PERHATIAN: TIDAK BISA DIBATALKAN !!!!!
+-- Jalankan SATU KALI di Supabase SQL Editor, lalu periksa hasilnya.
+-- BUKAN migrasi — jangan taruh file ini di supabase/migrations/ dan
+-- jangan jalankan lewat `supabase db push`.
+-- ============================================================================
+-- YANG DIHAPUS (semua data hasil uji coba):
+--   activity_verifications  — persetujuan/penolakan laporan test
+--   activity_photos         — baris foto laporan test
+--   storage.objects (bucket activity-documentation) — file foto laporan test
+--   activity_reports        — semua laporan test (6 tugas piket)
+--   notifications           — semua notifikasi (laporan masuk, verifikasi, login)
+--   activity_logs           — semua log aktivitas
+--   user_achievements       — semua lencana (dihitung dari laporan test)
+--
+-- YANG TETAP (TIDAK DIHAPUS):
+--   profiles                — semua akun (super admin, admin, 40 siswa)
+--   activity_schedules      — jadwal piket 84 baris (40 siswa + Pramuka)
+--   coops, farm_plots       — kandang & lahan
+--   Storage bucket avatars  — foto profil pengguna
+-- ============================================================================
+
+begin;
+
+delete from activity_verifications;
+delete from activity_photos;
+delete from storage.objects where bucket_id = 'activity-documentation';
+delete from activity_reports;
+delete from notifications;
+delete from activity_logs;
+delete from user_achievements;
+
+commit;
+
+-- Verifikasi setelah jalan (harus 0 semua):
+-- select 'reports' as tabel, count(*) from activity_reports
+-- union all select 'photos', count(*) from activity_photos
+-- union all select 'verifications', count(*) from activity_verifications
+-- union all select 'notifications', count(*) from notifications
+-- union all select 'logs', count(*) from activity_logs
+-- union all select 'achievements', count(*) from user_achievements;
