@@ -197,9 +197,28 @@ dari v2.x agar halaman tidak perlu ditulis ulang.
   `check-schedules` di backend; perlu Supabase Edge Function untuk
   menghidupkannya lagi).
 - Frontend polling notifikasi tiap 30 detik → badge lonceng + halaman
-  `/notifikasi`; tandai dibaca dari aplikasi.
+  `/notifikasi`; tandai dibaca dari aplikasi. Notifikasi baru juga muncul
+  sebagai toast (ketuk → buka `/notifikasi`); notifikasi bisa dihapus
+  per item atau semua yang sudah dibaca sekaligus (migrasi 0008, v3.5).
 - **Langkah lanjut (belum ada):** Web Push (VAPID + service worker) — perlu
   kunci VAPID dan penyimpanan subscription per pengguna.
+
+### Notifikasi jadi toast + hapus notifikasi (migrasi 0008, v3.5)
+
+- **Notifikasi sebagai toast**: notifikasi baru yang masuk selagi aplikasi
+  dibuka langsung muncul sebagai toast (ikon lonceng, tampil 6 detik,
+  ketuk untuk membuka `/notifikasi`). `AppShell` memeriksa notifikasi tiap
+  30 detik; polling pertama jadi baseline sehingga notifikasi lama tidak
+  ikut muncul sebagai toast, dan saat pengguna sedang di halaman
+  `/notifikasi` toast tidak ditampilkan (daftarnya sudah terlihat).
+- **Hapus notifikasi**: tiap item di `/notifikasi` punya tombol tempat
+  sampah; ada juga tombol "Hapus sudah dibaca" untuk membersihkan semua
+  notifikasi yang sudah dibaca sekaligus — supaya daftar tidak menumpuk.
+  Hanya notifikasi milik sendiri yang bisa dihapus (RLS).
+- **Migrasi 0008** (`supabase/migrations/0008_notifications_delete.sql`):
+  menambahkan kebijakan `notifications_delete_own` (delete hanya
+  `user_id = auth.uid()`). Jalankan di Supabase SQL Editor — tanpa itu,
+  tombol hapus gagal dengan pesan "butuh migrasi 0008".
 
 ### Splash screen, notifikasi login siswa, progres quest siswa, Excel Riwayat & perbaikan logout Riwayat (v3.4)
 

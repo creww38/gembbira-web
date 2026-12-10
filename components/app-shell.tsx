@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -7,6 +7,7 @@ import { Bell, ClipboardCheck, Droplets, Home, Plus, Sprout, User, UtensilsCross
 import { cn } from "@/lib/utils";
 import { useAuth, useCurrentUser } from "@/lib/auth";
 import { listNotifications } from "@/lib/api";
+import { useToast } from "./toast";
 import { ConfigError } from "./ConfigError";
 
 export { useCurrentUser };
@@ -22,7 +23,11 @@ export function AppShell({ children, title, subtitle }: { children: ReactNode; t
   const pathname = usePathname();
   const router = useRouter();
   const { user, token, loading, configError, apiError } = useAuth();
+  const toast = useToast();
   const [unread, setUnread] = useState(0);
+  // ID notifikasi yang sudah dilihat — polling pertama jadi baseline (tidak
+  // di-toast), polling berikutnya hanya me-toast notifikasi BARU yang belum dibaca.
+  const seenIds = useRef<Set<string> | null>(null);
 
   useEffect(() => {
     // Tunggu pemeriksaan sesi selesai dulu: tanpa guard `loading`, halaman
@@ -37,8 +42,25 @@ export function AppShell({ children, title, subtitle }: { children: ReactNode; t
     let alive = true;
     const poll = async () => {
       try {
-        const { unread: u } = await listNotifications(token);
-        if (alive) setUnread(u);
+        const { items, unread: u } = await listNotifications(token);
+        if (!alive) return;
+        setUnread(u);
+        const ids = new Set(items.map((n) => n.id));
+        if (seenIds.current === null) {
+          seenIds.current = ids;
+        } else {
+          const fresh = items.filter((n) => !n.is_read && !seenIds.current!.has(n.id));
+          seenIds.current = ids;
+          // Jangan toast saat pengguna sedang melihat halaman notifikasi.
+          if (pathname !== "/notifikasi") {
+            for (const n of fresh.slice(0, 3)) {
+              toast(`${n.title} — ${n.message}`, "info", { href: "/notifikasi" });
+            }
+            if (fresh.length > 3) {
+              toast(`${fresh.length - 3} notifikasi baru lainnya.`, "info", { href: "/notifikasi" });
+            }
+          }
+        }
       } catch {
         /* badge diam-diam kosong bila Supabase belum terjangkau */
       }
@@ -49,7 +71,7 @@ export function AppShell({ children, title, subtitle }: { children: ReactNode; t
       alive = false;
       clearInterval(t);
     };
-  }, [token]);
+  }, [token, toast, pathname]);
 
   if (configError.length > 0) return <ConfigError missing={configError} />;
   if (apiError) return <ConfigError apiError={apiError} />;

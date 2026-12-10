@@ -1129,6 +1129,47 @@ export async function markAllNotificationsRead(_token: string | null): Promise<v
   if (error) throw toApiError(error, "Gagal menandai notifikasi");
 }
 
+/**
+ * Hapus satu notifikasi milik pengguna. Butuh migrasi 0008
+ * (kebijakan notifications_delete_own) — tanpa itu RLS menolak hapusan.
+ */
+export async function deleteNotification(_token: string | null, id: string): Promise<void> {
+  const sb = sbOrThrow();
+  const uid = await currentUserId(sb);
+  const { error } = await sb.from("notifications").delete().eq("id", id).eq("user_id", uid);
+  if (error) {
+    if (/row-level security/i.test(error.message ?? "")) {
+      throw new ApiError(
+        403,
+        "Hapus notifikasi butuh migrasi 0008 — jalankan supabase/migrations/0008_notifications_delete.sql di Supabase SQL Editor.",
+      );
+    }
+    throw toApiError(error, "Gagal menghapus notifikasi");
+  }
+}
+
+/** Hapus semua notifikasi yang sudah dibaca milik pengguna; mengembalikan jumlah yang dihapus. */
+export async function clearReadNotifications(_token: string | null): Promise<number> {
+  const sb = sbOrThrow();
+  const uid = await currentUserId(sb);
+  const { data, error } = await sb
+    .from("notifications")
+    .delete()
+    .eq("user_id", uid)
+    .eq("is_read", true)
+    .select("id");
+  if (error) {
+    if (/row-level security/i.test(error.message ?? "")) {
+      throw new ApiError(
+        403,
+        "Hapus notifikasi butuh migrasi 0008 — jalankan supabase/migrations/0008_notifications_delete.sql di Supabase SQL Editor.",
+      );
+    }
+    throw toApiError(error, "Gagal menghapus notifikasi");
+  }
+  return data?.length ?? 0;
+}
+
 // --- Pengguna (admin) ---
 export async function listUsers(_token: string | null): Promise<Profile[]> {
   const sb = sbOrThrow();
