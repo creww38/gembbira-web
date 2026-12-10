@@ -4,11 +4,17 @@
 -- Jalankan SATU KALI di Supabase SQL Editor, lalu periksa hasilnya.
 -- BUKAN migrasi — jangan taruh file ini di supabase/migrations/ dan
 -- jangan jalankan lewat `supabase db push`.
+--
+-- CATATAN: file foto di Storage TIDAK BISA dihapus lewat SQL (Supabase
+-- memblokir DELETE langsung ke storage.objects — error 42501). Hapus
+-- file fotonya lewat Dashboard → Storage → bucket
+-- "activity-documentation" → pilih semua file → Delete. Baris foto di
+-- database tetap dihapus script ini, jadi file yang tersisa tidak lagi
+-- terhubung ke laporan apa pun.
 -- ============================================================================
 -- YANG DIHAPUS (semua data hasil uji coba):
 --   activity_verifications  — persetujuan/penolakan laporan test
 --   activity_photos         — baris foto laporan test
---   storage.objects (bucket activity-documentation) — file foto laporan test
 --   activity_reports        — semua laporan test (6 tugas piket)
 --   notifications           — semua notifikasi (laporan masuk, verifikasi, login)
 --   activity_logs           — semua log aktivitas
@@ -19,13 +25,14 @@
 --   activity_schedules      — jadwal piket 84 baris (40 siswa + Pramuka)
 --   coops, farm_plots       — kandang & lahan
 --   Storage bucket avatars  — foto profil pengguna
+--   File foto di bucket activity-documentation — hapus manual lewat
+--   Dashboard → Storage (lihat catatan di atas)
 -- ============================================================================
 
 begin;
 
 delete from activity_verifications;
 delete from activity_photos;
-delete from storage.objects where bucket_id = 'activity-documentation';
 delete from activity_reports;
 delete from notifications;
 delete from activity_logs;
