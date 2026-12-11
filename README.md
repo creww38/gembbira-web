@@ -211,6 +211,16 @@ dari v2.x agar halaman tidak perlu ditulis ulang.
   gelembung dan memutih, label aktif jadi oranye; di halaman yang bukan tab
   (mis. /jadwal) gelembung menghilang. Tombol tengah (Lapor/Verifikasi) ikut
   mengecil saat ditekan (`active:scale-90`).
+- **v3.10.1 — perbaikan animasi (persis contoh)**: gelembung kini bergeser
+  dengan `transform` (bukan `left`) sehingga mulus (GPU), memakai easing
+  `ease` 0,5 dtk seperti contoh (bukan pegas); gelembung separuh di atas bar
+  (`top: -32px`) dengan lekuk cekung ala contoh (border krim + bayangan,
+  class `.nav-bubble` di `globals.css`, dipakai juga oleh tombol tengah);
+  ikon tab aktif naik penuh 35px (setengah tinggi bar 70px) ke tengah
+  gelembung dan memutih; label tab yang tidak aktif disembunyikan dan muncul
+  naik dari bawah saat aktif — persis contoh. Navbar dipindah ke komponen
+  sendiri `components/bottom-nav.tsx` (bar 70px). Diverifikasi visual lewat
+  halaman pratinjau /nav-preview (sementara, dihapus sebelum rilis).
 - **Tombol + tepat di tengah**: tab Quest dihapus dari navbar — kini kembali
   4 tab + tombol tengah dalam grid 5 kolom (2 kiri, tombol tengah, 2 kanan),
   jadi simetris. Sebelumnya 6 kolom (Quest menambah 1 di kanan) membuat

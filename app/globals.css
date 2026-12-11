@@ -105,3 +105,32 @@ button, a, [role="button"] {
   main { max-width: none !important; padding: 0 !important; }
   body { background: #fff; }
 }
+
+/* Gelembung navbar ala CodePen "Animated mobile navbar": lingkaran oranye
+   yang separuhnya di atas bar, dengan lekuk cekung di kedua sisi tempat
+   gelembung bertemu bar (border + bayangan sewarna latar). Dipakai indikator
+   tab aktif dan tombol tengah (+ / Verifikasi). Warna mengikuti tema aktif. */
+.nav-bubble {
+  background: var(--color-primary);
+  border: 6px solid var(--color-cream);
+  border-radius: 9999px;
+}
+.nav-bubble::before,
+.nav-bubble::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  width: 28px;
+  height: 28px;
+  background: transparent;
+}
+.nav-bubble::before {
+  left: -26px;
+  border-top-right-radius: 28px;
+  box-shadow: 0 -9px 0 0 var(--color-cream);
+}
+.nav-bubble::after {
+  right: -26px;
+  border-top-left-radius: 28px;
+  box-shadow: 0 -9px 0 0 var(--color-cream);
+}
