@@ -25,7 +25,6 @@ const MENU = [
   { href: "/riwayat", label: "Riwayat", icon: History },
   { href: "/laporan", label: "Laporan", icon: FileText },
   { href: "/petugas", label: "Petugas", icon: Users },
-  { href: "/quest", label: "Quest", icon: Trophy, hideForSuperAdmin: true },
   { href: "/pengaturan", label: "Pengaturan", icon: Settings },
   { href: "/notifikasi", label: "Notifikasi", icon: Bell },
 ];
@@ -138,13 +137,17 @@ export default function DashboardPage() {
         { href: "/verifikasi", label: "Verifikasi Laporan", desc: "Periksa & setujui laporan", icon: ClipboardCheck, pts: null },
         { href: "/riwayat", label: "Lihat Riwayat", desc: "Semua laporan masuk", icon: History, pts: null },
       ]
-    : ACTIVITY_TYPES.map((type) => ({
-        href: TASK_HREF[type],
-        label: `Lapor ${ACTIVITY_LABEL[type]}`,
-        desc: `Kirim laporan ${ACTIVITY_LABEL[type].toLowerCase()}`,
-        icon: TASK_ICON[type],
-        pts: POINTS_APPROVED,
-      }));
+    : [
+        ...ACTIVITY_TYPES.map((type) => ({
+          href: TASK_HREF[type],
+          label: `Lapor ${ACTIVITY_LABEL[type]}`,
+          desc: `Kirim laporan ${ACTIVITY_LABEL[type].toLowerCase()}`,
+          icon: TASK_ICON[type],
+          pts: POINTS_APPROVED,
+        })),
+        // Quest hanya di sini (tidak di navbar): progres tim & klaim hadiah TKK.
+        { href: "/quest", label: "Quest Bulanan Tim", desc: "Progres tim & klaim hadiah TKK", icon: Trophy, pts: null },
+      ];
 
   return (
     <AppShell title="Dashboard" subtitle="Ringkasan aktivitas hari ini (WIB).">
@@ -388,7 +391,7 @@ export default function DashboardPage() {
           <Card className="mt-5 p-5">
             <h2 className="font-bold">Menu</h2>
             <div className="mt-3 grid grid-cols-4 gap-3">
-              {MENU.filter((m) => !(isSuperAdmin && "hideForSuperAdmin" in m && m.hideForSuperAdmin)).map((m) => (
+              {MENU.map((m) => (
                 <Link key={m.href} href={m.href} className="flex flex-col items-center gap-1.5 rounded-2xl bg-cream px-1 py-3 text-center">
                   <m.icon className="size-6 text-forest" />
                   <span className="text-xs font-semibold text-ink">{m.label}</span>
@@ -419,7 +422,7 @@ function DashboardSkeleton() {
       </Card>
       <div className={`mt-5 h-5 w-28 ${bar}`} />
       <div className="mt-2 space-y-2.5">
-        {Array.from({ length: 6 }).map((_, i) => (
+        {Array.from({ length: 7 }).map((_, i) => (
           <div key={i} className="h-[68px] rounded-2xl bg-border/60" />
         ))}
       </div>

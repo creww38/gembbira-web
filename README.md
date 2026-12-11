@@ -203,6 +203,23 @@ dari v2.x agar halaman tidak perlu ditulis ulang.
 - **Langkah lanjut (belum ada):** Web Push (VAPID + service worker) — perlu
   kunci VAPID dan penyimpanan subscription per pengguna.
 
+### Animasi navbar ala CodePen, tombol + simetris, quest hanya di Aksi Cepat (v3.10, tanpa migrasi)
+
+- **Animasi navbar** (`components/app-shell.tsx`, dari contoh "Animated mobile
+  navbar" CodePen yang dikirim Crew): gelembung oranye meluncur ke tab aktif
+  (transisi 0,5 dtk dengan easing pegas), ikon tab aktif naik ke dalam
+  gelembung dan memutih, label aktif jadi oranye; di halaman yang bukan tab
+  (mis. /jadwal) gelembung menghilang. Tombol tengah (Lapor/Verifikasi) ikut
+  mengecil saat ditekan (`active:scale-90`).
+- **Tombol + tepat di tengah**: tab Quest dihapus dari navbar — kini kembali
+  4 tab + tombol tengah dalam grid 5 kolom (2 kiri, tombol tengah, 2 kanan),
+  jadi simetris. Sebelumnya 6 kolom (Quest menambah 1 di kanan) membuat
+  tombol + bergeser dari tengah.
+- **Quest hanya di Aksi Cepat**: baris "Quest Bulanan Tim" ditambahkan di
+  Aksi Cepat dashboard (petugas/admin) dengan ikon Trophy — tidak lagi di
+  navbar maupun grid Menu. Halaman /quest tetap ada; super admin tetap
+  tanpa quest & banner.
+
 ### Quest jadi halaman sendiri & super admin fokus monitoring (v3.9, tanpa migrasi)
 
 - **Halaman Quest sendiri** (`/quest`, ikon Trophy di navigasi bawah untuk
