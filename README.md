@@ -203,6 +203,14 @@ dari v2.x agar halaman tidak perlu ditulis ulang.
 - **Langkah lanjut (belum ada):** Web Push (VAPID + service worker) — perlu
   kunci VAPID dan penyimpanan subscription per pengguna.
 
+### Pop-up persetujuan laporan (v3.14, tanpa migrasi)
+
+- Halaman Verifikasi (admin & super admin): daftar laporan menunggu kini
+  ringkas (thumbnail foto + tugas + pelapor). Ketuk laporan → **pop-up
+  bottom sheet** meluncur naik berisi foto bukti, detail laporan, catatan
+  penolakan, dan tombol **Setujui / Tolak**. Pop-up menutup otomatis
+  setelah keputusan; ketuk latar / tombol X / Escape untuk batal.
+
 ### Hitung mundur masa panen (v3.13, migrasi 0011)
 
 - Tiap lahan bisa diisi **tanggal tanam + umur panen (hari)** oleh admin di

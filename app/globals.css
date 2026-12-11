@@ -78,6 +78,17 @@ html.theme-animating *, html.theme-animating *::before, html.theme-animating *::
   50% { width: 55%; margin-left: 22%; }
   100% { width: 20%; margin-left: 80%; }
 }
+/* Pop-up bottom sheet (verifikasi laporan): latar memudar, lembar meluncur naik. */
+.sheet-backdrop { animation: sheet-fade .25s ease both; }
+@keyframes sheet-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.sheet-panel { animation: sheet-up .32s cubic-bezier(.32, .72, 0, 1) both; }
+@keyframes sheet-up {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
 html {
   -webkit-tap-highlight-color: transparent;
   -webkit-text-size-adjust: 100%;

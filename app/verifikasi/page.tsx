@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import Image from "next/image";
+import { Camera, Check, ChevronRight, X } from "lucide-react";
 import { AppShell, useCurrentUser } from "@/components/app-shell";
 import { Button, Card, EmptyState, Field, StatusBadge, Textarea } from "@/components/ui";
 import { useToast } from "@/components/toast";
@@ -19,6 +20,9 @@ export default function VerifikasiPage() {
   const [loading, setLoading] = useState(true);
   const [notes, setNotes] = useState<Record<string, string>>({});
   const [resubmit, setResubmit] = useState<{ id: string; type: ActivityType } | null>(null);
+  /** Laporan yang sedang diperiksa di pop-up persetujuan. */
+  const [selected, setSelected] = useState<ActivityReport | null>(null);
+  const [deciding, setDeciding] = useState(false);
   const canVerify = user?.role === "admin" || user?.role === "super_admin";
 
   const load = useCallback(async () => {
@@ -41,20 +45,39 @@ export default function VerifikasiPage() {
     void load();
   }, [load]);
 
+  // Pop-up terbuka: kunci scroll latar + tombol Escape menutup.
+  useEffect(() => {
+    if (!selected) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !deciding) setSelected(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [selected, deciding]);
+
   async function decide(reportId: string, status: "approved" | "rejected") {
-    if (!token) return;
+    if (!token || deciding) return;
     const note = notes[reportId] ?? "";
     if (status === "rejected" && !note.trim()) {
       toast("Tulis catatan penolakan dulu.", "err");
       return;
     }
+    setDeciding(true);
     try {
       await verifyReport(token, reportId, { status, notes: status === "rejected" ? note : "Disetujui." });
       setNotes((prev) => ({ ...prev, [reportId]: "" }));
+      setSelected(null);
       toast(status === "approved" ? "Laporan disetujui." : "Laporan ditolak dengan catatan.");
       await load();
     } catch (e) {
       toast(e instanceof Error ? e.message : "Gagal memverifikasi.", "err");
+    } finally {
+      setDeciding(false);
     }
   }
 
@@ -106,62 +129,50 @@ export default function VerifikasiPage() {
     );
   }
 
+  const sel = selected;
   return (
-    <AppShell title="Verifikasi Laporan" subtitle="Periksa foto, lalu setujui atau tolak dengan catatan.">
+    <AppShell title="Verifikasi Laporan" subtitle="Ketuk laporan untuk memeriksa foto, lalu setujui atau tolak.">
       {loading ? (
         <p className="py-8 text-center text-sm text-muted">Memuat…</p>
       ) : pending.length ? (
-        <div className="space-y-4">
+        <div className="space-y-3">
+          <p className="text-sm text-muted">
+            <strong className="text-ink">{pending.length} laporan</strong> menunggu verifikasi.
+          </p>
           {pending.map((r) => (
-            <Card key={r.id} className="p-5">
-              <div className="flex flex-wrap items-start justify-between gap-2">
-                <div>
-                  <h2 className="font-bold">
-                    {ACTIVITY_LABEL[r.activity_type]} · {r.target_name}
-                  </h2>
-                  <p className="text-sm text-muted">
-                    {r.user_name} · Dilaporkan {fmtDateTime(r.submitted_at)} · Dilaksanakan {fmtDateTime(r.performed_at)}
-                  </p>
-                </div>
-                <StatusBadge status={r.status} />
-              </div>
-              <div className="mt-3 grid grid-cols-2 gap-2">
-                {r.photos.map((p) => (
-                  <Image key={p.id} src={p.url} alt="Foto bukti" width={400} height={300} className="aspect-[4/3] w-full rounded-xl object-cover" unoptimized />
-                ))}
-              </div>
-              <p className="mt-3 text-sm">
-                <span className="font-semibold">Jumlah:</span> {r.quantity != null ? `${r.quantity} ${r.unit}` : "—"} ·{" "}
-                <span className="font-semibold">Catatan:</span> {r.notes || "—"}
-              </p>
-              {r.feed_type && (
-                <p className="text-sm">
-                  <span className="font-semibold">Jenis pakan:</span> {r.feed_type}
-                </p>
+            <button
+              key={r.id}
+              type="button"
+              onClick={() => setSelected(r)}
+              className="flex w-full items-center gap-3 rounded-3xl border border-border bg-white p-3 text-left shadow-[0_2px_10px_rgba(28,25,23,0.06)] active:scale-[0.99]"
+            >
+              {r.photos[0] ? (
+                <Image
+                  src={r.photos[0].url}
+                  alt="Foto bukti"
+                  width={160}
+                  height={120}
+                  className="h-16 w-20 shrink-0 rounded-2xl object-cover"
+                  unoptimized
+                />
+              ) : (
+                <span className="flex h-16 w-20 shrink-0 items-center justify-center rounded-2xl bg-light text-forest">
+                  <Camera className="size-6" />
+                </span>
               )}
-              {r.plant_type && (
-                <p className="text-sm">
-                  <span className="font-semibold">Jenis tanaman:</span> {r.plant_type}
-                </p>
-              )}
-              <div className="mt-4">
-                <Field label="Catatan penolakan (wajib jika menolak)">
-                  <Textarea
-                    value={notes[r.id] ?? ""}
-                    onChange={(e) => setNotes((prev) => ({ ...prev, [r.id]: e.target.value }))}
-                    placeholder="cth: Foto terlalu gelap, mohon foto ulang dengan pencahayaan lebih baik."
-                  />
-                </Field>
-              </div>
-              <div className="mt-3 flex gap-2">
-                <Button className="flex-1" onClick={() => void decide(r.id, "approved")}>
-                  Setujui
-                </Button>
-                <Button className="flex-1" variant="danger" onClick={() => void decide(r.id, "rejected")}>
-                  Tolak
-                </Button>
-              </div>
-            </Card>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate font-bold">
+                  {ACTIVITY_LABEL[r.activity_type]} · {r.target_name}
+                </span>
+                <span className="block truncate text-sm text-muted">
+                  {r.user_name} · {fmtDateTime(r.submitted_at)}
+                </span>
+                <span className="mt-1 block">
+                  <StatusBadge status={r.status} />
+                </span>
+              </span>
+              <ChevronRight className="size-5 shrink-0 text-muted" />
+            </button>
           ))}
         </div>
       ) : (
@@ -187,6 +198,111 @@ export default function VerifikasiPage() {
           <p className="mt-2 text-sm text-muted">Belum ada riwayat.</p>
         )}
       </Card>
+
+      {/* Pop-up persetujuan laporan */}
+      {sel && (
+        <div
+          className="sheet-backdrop fixed inset-0 z-50 flex items-end justify-center bg-black/60"
+          onClick={() => {
+            if (!deciding) setSelected(null);
+          }}
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Periksa laporan ${ACTIVITY_LABEL[sel.activity_type]}`}
+        >
+          <div
+            className="sheet-panel max-h-[92dvh] w-full max-w-[480px] overflow-y-auto rounded-t-3xl bg-white p-5"
+            onClick={(e) => e.stopPropagation()}
+            style={{ paddingBottom: "calc(1.25rem + env(safe-area-inset-bottom, 0px))" }}
+          >
+            <div className="mx-auto mb-3 h-1.5 w-12 rounded-full bg-border" />
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <h2 className="text-lg font-bold leading-snug">
+                  {ACTIVITY_LABEL[sel.activity_type]} · {sel.target_name}
+                </h2>
+                <p className="mt-0.5 text-sm text-muted">
+                  {sel.user_name} · Dilaporkan {fmtDateTime(sel.submitted_at)}
+                </p>
+              </div>
+              <div className="flex shrink-0 items-center gap-2">
+                <StatusBadge status={sel.status} />
+                <button
+                  type="button"
+                  aria-label="Tutup"
+                  disabled={deciding}
+                  onClick={() => setSelected(null)}
+                  className="flex size-9 items-center justify-center rounded-full bg-cream text-ink"
+                >
+                  <X className="size-5" />
+                </button>
+              </div>
+            </div>
+
+            {sel.photos.length > 0 && (
+              <div className={`mt-4 grid gap-2 ${sel.photos.length === 1 ? "grid-cols-1" : "grid-cols-2"}`}>
+                {sel.photos.map((p) => (
+                  <Image
+                    key={p.id}
+                    src={p.url}
+                    alt="Foto bukti"
+                    width={600}
+                    height={450}
+                    className="aspect-[4/3] w-full rounded-2xl object-cover"
+                    unoptimized
+                  />
+                ))}
+              </div>
+            )}
+
+            <dl className="mt-4 space-y-1.5 text-sm">
+              <div className="flex justify-between gap-4">
+                <dt className="text-muted">Dilaksanakan</dt>
+                <dd className="text-right font-medium">{fmtDateTime(sel.performed_at)}</dd>
+              </div>
+              <div className="flex justify-between gap-4">
+                <dt className="text-muted">Jumlah</dt>
+                <dd className="font-medium">{sel.quantity != null ? `${sel.quantity} ${sel.unit}` : "—"}</dd>
+              </div>
+              {sel.feed_type && (
+                <div className="flex justify-between gap-4">
+                  <dt className="text-muted">Jenis pakan</dt>
+                  <dd className="font-medium">{sel.feed_type}</dd>
+                </div>
+              )}
+              {sel.plant_type && (
+                <div className="flex justify-between gap-4">
+                  <dt className="text-muted">Jenis tanaman</dt>
+                  <dd className="font-medium">{sel.plant_type}</dd>
+                </div>
+              )}
+              <div>
+                <dt className="text-muted">Catatan petugas</dt>
+                <dd className="mt-0.5">{sel.notes || "—"}</dd>
+              </div>
+            </dl>
+
+            <div className="mt-4">
+              <Field label="Catatan penolakan (wajib jika menolak)">
+                <Textarea
+                  value={notes[sel.id] ?? ""}
+                  onChange={(e) => setNotes((prev) => ({ ...prev, [sel.id]: e.target.value }))}
+                  placeholder="cth: Foto terlalu gelap, mohon foto ulang dengan pencahayaan lebih baik."
+                  disabled={deciding}
+                />
+              </Field>
+            </div>
+            <div className="mt-4 flex gap-2">
+              <Button className="flex-1" disabled={deciding} onClick={() => void decide(sel.id, "approved")}>
+                <Check className="size-5" /> {deciding ? "Memproses…" : "Setujui"}
+              </Button>
+              <Button className="flex-1" variant="danger" disabled={deciding} onClick={() => void decide(sel.id, "rejected")}>
+                <X className="size-5" /> Tolak
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
     </AppShell>
   );
 }
