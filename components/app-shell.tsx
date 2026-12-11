@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Bell, ClipboardCheck, Droplets, Home, Plus, Sprout, User, UtensilsCrossed } from "lucide-react";
+import { Bell, ClipboardCheck, Droplets, Home, Plus, Sprout, Trophy, User, UtensilsCrossed } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAuth, useCurrentUser } from "@/lib/auth";
 import { listNotifications } from "@/lib/api";
@@ -16,6 +16,7 @@ const TABS = [
   { href: "/dashboard", label: "Beranda", icon: Home },
   { href: "/pakan", label: "Pakan", icon: UtensilsCrossed },
   { href: "/penyiraman", label: "Siram", icon: Droplets },
+  { href: "/quest", label: "Quest", icon: Trophy, hideForSuperAdmin: true },
   { href: "/profil", label: "Profil", icon: User },
 ];
 
@@ -76,8 +77,16 @@ export function AppShell({ children, title, subtitle }: { children: ReactNode; t
   if (configError.length > 0) return <ConfigError missing={configError} />;
   if (apiError) return <ConfigError apiError={apiError} />;
   if (loading || !user) {
+    // Layar muat bermerek (hijau, bukan krem polos) — tidak pernah terlihat
+    // seperti halaman putih kosong bila pemeriksaan sesi agak lama.
     return (
-      <div className="flex min-h-dvh items-center justify-center bg-cream text-muted">Memuat…</div>
+      <div className="flex min-h-dvh flex-col items-center justify-center bg-forest text-white">
+        <span className="flex size-20 items-center justify-center rounded-3xl bg-white/15">
+          <Sprout className="size-11" />
+        </span>
+        <p className="mt-5 text-2xl font-bold tracking-wide">GEMBBIRA</p>
+        <p className="mt-1 text-sm text-white/80">Memuat…</p>
+      </div>
     );
   }
 
@@ -86,6 +95,8 @@ export function AppShell({ children, title, subtitle }: { children: ReactNode; t
     .map((w) => w[0])
     .slice(0, 2)
     .join("");
+  // Super admin fokus monitoring — tab Quest hanya untuk petugas & admin.
+  const tabs = user.role === "super_admin" ? TABS.filter((t) => !("hideForSuperAdmin" in t)) : TABS;
 
   return (
     <div className="min-h-dvh bg-shell">
@@ -147,8 +158,8 @@ export function AppShell({ children, title, subtitle }: { children: ReactNode; t
           className="fixed bottom-0 left-1/2 z-40 w-full max-w-[480px] -translate-x-1/2 border-t border-border bg-white"
           style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)" }}
         >
-          <div className="grid grid-cols-5 items-end">
-            {TABS.slice(0, 2).map((item) => {
+          <div className={cn("grid items-end", tabs.length === 5 ? "grid-cols-6" : "grid-cols-5")}>
+            {tabs.slice(0, 2).map((item) => {
               const active = pathname === item.href;
               return (
                 <Link
@@ -191,7 +202,7 @@ export function AppShell({ children, title, subtitle }: { children: ReactNode; t
                 </span>
               </Link>
             )}
-            {TABS.slice(2).map((item) => {
+            {tabs.slice(2).map((item) => {
               const active = pathname === item.href;
               return (
                 <Link

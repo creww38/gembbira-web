@@ -203,6 +203,27 @@ dari v2.x agar halaman tidak perlu ditulis ulang.
 - **Langkah lanjut (belum ada):** Web Push (VAPID + service worker) — perlu
   kunci VAPID dan penyimpanan subscription per pengguna.
 
+### Quest jadi halaman sendiri & super admin fokus monitoring (v3.9, tanpa migrasi)
+
+- **Halaman Quest sendiri** (`/quest`, ikon Trophy di navigasi bawah untuk
+  petugas & admin, plus di grid Menu dashboard): kartu "Quest Bulanan Tim"
+  (progres tim + klaim hadiah TKK) dan "Progres Quest Tim" (admin) pindah dari
+  /pengaturan ke sini. Tombol "Tukar Hadiah" / "Lihat Hadiah" di kartu poin
+  kini mengarah ke /quest.
+- **Super admin tanpa quest & tanpa banner**: dashboard super admin tidak
+  lagi menampilkan spanduk sapaan maupun kartu poin — fokus monitoring
+  (statistik, verifikasi, laporan, kinerja petugas). Buka /quest sebagai
+  super admin langsung dialihkan ke /dashboard. /pengaturan tidak lagi
+  menampilkan kartu quest (pencapaian tetap di sana).
+- **Layar putih di laptop**: halaman utama & login kini memakai latar biru
+  muda (`bg-shell`) di luar kolom 480px — sebelumnya krem yang hampir putih
+  sehingga kolom aplikasi nyaris tak terlihat di layar lebar — plus petunjuk
+  "Dirancang untuk HP". Layar "Memuat…" di AppShell diganti layar bermerek
+  hijau (logo + "Memuat GEMBBIRA…") agar tidak terlihat seperti halaman
+  putih kosong bila pemeriksaan sesi agak lama. Bila layar tetap putih,
+  coba muat ulang keras (Ctrl+Shift+R) — chunk JS lama yang tersimpan bisa
+  membuat halaman gagal tampil setelah deploy baru.
+
 ### UI/UX kit AgroPulse — ilustrasi gambar raster, layout persis kit (v3.8, tanpa migrasi)
 
 - **Bukan SVG lagi**: seluruh ilustrasi kini gambar raster (WebP, gaya

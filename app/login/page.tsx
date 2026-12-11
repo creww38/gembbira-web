@@ -46,7 +46,10 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="flex min-h-dvh items-center justify-center bg-cream px-4 py-8">
+    <div className="relative flex min-h-dvh items-center justify-center bg-shell px-4 py-8">
+      <p className="absolute inset-x-0 top-4 hidden text-center text-xs text-muted sm:block">
+        Dirancang untuk HP — buka di ponsel untuk pengalaman penuh
+      </p>
       <div className="w-full max-w-md">
         <Link href="/" className="mb-6 flex items-center justify-center gap-2">
           <span className="flex size-11 items-center justify-center rounded-xl bg-forest text-white">

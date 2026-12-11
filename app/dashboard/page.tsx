@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import {
   Bell, Brush, Bug, CalendarDays, Camera, CheckCircle2, ClipboardCheck, Clock, Coins, Droplets,
-  Egg, FileText, Gift, History, Leaf, Medal, Settings, Users, UtensilsCrossed,
+  Egg, FileText, Gift, History, Leaf, Medal, Settings, Trophy, Users, UtensilsCrossed,
 } from "lucide-react";
 import { AppShell, useCurrentUser } from "@/components/app-shell";
 import { Button, Card, EmptyState } from "@/components/ui";
@@ -25,6 +25,7 @@ const MENU = [
   { href: "/riwayat", label: "Riwayat", icon: History },
   { href: "/laporan", label: "Laporan", icon: FileText },
   { href: "/petugas", label: "Petugas", icon: Users },
+  { href: "/quest", label: "Quest", icon: Trophy, hideForSuperAdmin: true },
   { href: "/pengaturan", label: "Pengaturan", icon: Settings },
   { href: "/notifikasi", label: "Notifikasi", icon: Bell },
 ];
@@ -153,8 +154,9 @@ export default function DashboardPage() {
         <p className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-800">{error}</p>
       ) : (
         <>
-          {/* Spanduk sapaan ala kit: gambar ladang + teks di atasnya */}
-          <section className="relative flex h-60 flex-col justify-between overflow-hidden rounded-3xl">
+          {/* Spanduk sapaan ala kit — tidak untuk super admin (fokus monitoring) */}
+          {!isSuperAdmin && (
+            <section className="relative flex h-60 flex-col justify-between overflow-hidden rounded-3xl">
             <Image
               src="/images/banner-farm.webp"
               alt="Ilustrasi ladang: lumbung merah, traktor, sapi, dan petani"
@@ -177,15 +179,17 @@ export default function DashboardPage() {
                 <span className="text-sm font-bold text-forest">{todayTasks.length} tugas</span>
               </span>
             </div>
-          </section>
+            </section>
+          )}
 
-          {/* Kartu poin & tingkat keanggotaan */}
+          {/* Kartu poin & tingkat keanggotaan — tidak untuk super admin */}
+          {!isSuperAdmin && (
           <Card className="mt-4 p-5">
             <div className="flex items-center justify-between">
               <span className="flex items-center gap-1.5 text-sm font-semibold text-amber-700">
                 <Medal className="size-5" /> {tier.current.name} member
               </span>
-              <Link href="/pengaturan" className="text-sm font-semibold text-primary">
+              <Link href="/quest" className="text-sm font-semibold text-primary">
                 Lihat Hadiah ›
               </Link>
             </div>
@@ -205,7 +209,7 @@ export default function DashboardPage() {
               <Button variant="outline" size="sm" className="flex-1 rounded-full" onClick={() => setShowHowToEarn((v) => !v)}>
                 Cara dapat poin
               </Button>
-              <Link href="/pengaturan" className="flex-1">
+              <Link href="/quest" className="flex-1">
                 <Button size="sm" className="w-full rounded-full">
                   <Gift className="size-4" /> Tukar Hadiah
                 </Button>
@@ -214,10 +218,11 @@ export default function DashboardPage() {
             {showHowToEarn && (
               <p className="mt-3 rounded-xl bg-cream px-3 py-2 text-xs leading-relaxed text-muted">
                 +{POINTS_APPROVED} poin untuk setiap laporan yang disetujui, +10 poin untuk laporan yang terkirim.
-                Hadiah TKK (TKK Berkebun &amp; Juru Ayam) diklaim lewat quest bulanan tim di Pengaturan.
+                Hadiah TKK (TKK Berkebun &amp; Juru Ayam) diklaim lewat quest bulanan tim di halaman Quest.
               </p>
             )}
           </Card>
+          )}
 
           {/* Aksi cepat — baris ala kit, dengan lencana poin */}
           <h2 className="mt-5 font-bold">Aksi Cepat</h2>
@@ -383,7 +388,7 @@ export default function DashboardPage() {
           <Card className="mt-5 p-5">
             <h2 className="font-bold">Menu</h2>
             <div className="mt-3 grid grid-cols-4 gap-3">
-              {MENU.map((m) => (
+              {MENU.filter((m) => !(isSuperAdmin && "hideForSuperAdmin" in m && m.hideForSuperAdmin)).map((m) => (
                 <Link key={m.href} href={m.href} className="flex flex-col items-center gap-1.5 rounded-2xl bg-cream px-1 py-3 text-center">
                   <m.icon className="size-6 text-forest" />
                   <span className="text-xs font-semibold text-ink">{m.label}</span>

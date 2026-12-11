@@ -17,7 +17,10 @@ const LANGKAH = [
 
 export default function Landing() {
   return (
-    <div className="min-h-dvh bg-cream">
+    <div className="min-h-dvh bg-shell">
+      <p className="hidden px-4 pb-1 pt-4 text-center text-xs text-muted sm:block">
+        Dirancang untuk HP — buka di ponsel untuk pengalaman penuh
+      </p>
       <div className="mx-auto w-full max-w-[480px] bg-cream shadow-[0_0_40px_rgba(23,37,28,0.08)]">
         <header className="flex items-center justify-between px-4 py-4">
           <Link href="/" className="flex items-center gap-2">
