@@ -203,6 +203,18 @@ dari v2.x agar halaman tidak perlu ditulis ulang.
 - **Langkah lanjut (belum ada):** Web Push (VAPID + service worker) — perlu
   kunci VAPID dan penyimpanan subscription per pengguna.
 
+### Halaman depan jadi web biasa (v3.11, tanpa migrasi)
+
+- Halaman utama (`/`) kini seperti web pada umumnya: header lengket dengan
+  logo + menu navigasi (Fitur, Dokumentasi, Cara Kerja, Jadwal Piket) +
+  tombol Masuk; hero dua kolom (teks + ilustrasi + kartu contoh laporan);
+  strip statistik (40 siswa piket, 6 jenis tugas, 6 hari jadwal); grid 6
+  kartu fitur + chip 6 jenis tugas; galeri Dokumentasi Foto (3 ilustrasi);
+  Cara Kerja 3 langkah; Jadwal Piket 4 hari + PJ; CTA hijau; footer
+  multi-kolom. Lebar penuh desktop (max-w-6xl), responsif di HP.
+- Kolom aplikasi 480px & petunjuk "Dirancang untuk HP" dihapus dari halaman
+  depan — hanya berlaku untuk halaman aplikasi setelah login.
+
 ### Animasi navbar ala CodePen, tombol + simetris, quest hanya di Aksi Cepat (v3.10, tanpa migrasi)
 
 - **Animasi navbar** (`components/app-shell.tsx`, dari contoh "Animated mobile
