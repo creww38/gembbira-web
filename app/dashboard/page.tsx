@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import {
   Bell, Brush, Bug, CalendarDays, Camera, CheckCircle2, ClipboardCheck, Clock, Coins, Droplets,
@@ -7,7 +8,6 @@ import {
 } from "lucide-react";
 import { AppShell, useCurrentUser } from "@/components/app-shell";
 import { Button, Card, EmptyState } from "@/components/ui";
-import { FarmBanner, TaskThumb, taskThumbVariant } from "@/components/farm-illustration";
 import { PhotoStrip, ReportList } from "@/components/report-list";
 import { WeeklyChart } from "@/components/weekly-chart";
 import { useAuth } from "@/lib/auth";
@@ -46,6 +46,13 @@ const TASK_ICON: Record<ActivityType, typeof Droplets> = {
   weeding: Leaf,
   pest_monitoring: Bug,
 };
+
+/** Miniatur gambar per jenis tugas (ilustrasi raster ala kit). */
+function taskThumbSrc(type: ActivityType): string {
+  return type === "watering" || type === "weeding" || type === "pest_monitoring"
+    ? "/images/thumb-tanaman.webp"
+    : "/images/thumb-ayam.webp";
+}
 
 export default function DashboardPage() {
   const { token } = useAuth();
@@ -146,24 +153,30 @@ export default function DashboardPage() {
         <p className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-800">{error}</p>
       ) : (
         <>
-          {/* Spanduk sapaan ala kit: ilustrasi ladang + status hari ini */}
-          <section className="overflow-hidden rounded-3xl bg-gradient-to-b from-sky-400 to-sky-200">
-            <div className="px-5 pt-5">
-              <p className="text-sm text-sky-900/70">Hai, selamat datang kembali</p>
-              <h1 className="mt-0.5 text-2xl font-bold leading-tight text-ink">{firstName}</h1>
-              <p className="mt-0.5 text-sm text-ink/60">{todayLabel}</p>
-              <div className="mt-3 flex gap-2">
-                <span className="rounded-2xl bg-white/90 px-3 py-2 text-xs font-semibold">
-                  <span className="block text-muted">Kondisi Kandang</span>
-                  <span className="text-sm font-bold text-forest">{kandangStatus}</span>
-                </span>
-                <span className="rounded-2xl bg-white/90 px-3 py-2 text-xs font-semibold">
-                  <span className="block text-muted">Jadwal Hari Ini</span>
-                  <span className="text-sm font-bold text-forest">{todayTasks.length} tugas</span>
-                </span>
-              </div>
+          {/* Spanduk sapaan ala kit: gambar ladang + teks di atasnya */}
+          <section className="relative flex h-60 flex-col justify-between overflow-hidden rounded-3xl">
+            <Image
+              src="/images/banner-farm.webp"
+              alt="Ilustrasi ladang: lumbung merah, traktor, sapi, dan petani"
+              fill
+              priority
+              className="object-cover"
+            />
+            <div className="relative px-5 pt-5">
+              <p className="text-sm font-medium text-white drop-shadow">Hai, selamat datang kembali</p>
+              <h1 className="mt-0.5 text-2xl font-extrabold leading-tight text-white drop-shadow">{firstName}</h1>
+              <p className="mt-0.5 text-sm text-white/85 drop-shadow">{todayLabel}</p>
             </div>
-            <FarmBanner className="mt-2 h-36 w-full" />
+            <div className="relative flex gap-2 px-5 pb-4">
+              <span className="rounded-2xl bg-white/95 px-3 py-2 text-xs font-semibold shadow">
+                <span className="block text-muted">Kondisi Kandang</span>
+                <span className="text-sm font-bold text-forest">{kandangStatus}</span>
+              </span>
+              <span className="rounded-2xl bg-white/95 px-3 py-2 text-xs font-semibold shadow">
+                <span className="block text-muted">Jadwal Hari Ini</span>
+                <span className="text-sm font-bold text-forest">{todayTasks.length} tugas</span>
+              </span>
+            </div>
           </section>
 
           {/* Kartu poin & tingkat keanggotaan */}
@@ -189,11 +202,11 @@ export default function DashboardPage() {
                 : "Tingkat tertinggi tercapai!"}
             </p>
             <div className="mt-3 flex gap-2">
-              <Button variant="outline" size="sm" className="flex-1" onClick={() => setShowHowToEarn((v) => !v)}>
+              <Button variant="outline" size="sm" className="flex-1 rounded-full" onClick={() => setShowHowToEarn((v) => !v)}>
                 Cara dapat poin
               </Button>
               <Link href="/pengaturan" className="flex-1">
-                <Button size="sm" className="w-full">
+                <Button size="sm" className="w-full rounded-full">
                   <Gift className="size-4" /> Tukar Hadiah
                 </Button>
               </Link>
@@ -206,24 +219,24 @@ export default function DashboardPage() {
             )}
           </Card>
 
-          {/* Aksi cepat */}
+          {/* Aksi cepat — baris ala kit, dengan lencana poin */}
           <h2 className="mt-5 font-bold">Aksi Cepat</h2>
-          <div className="mt-2 grid grid-cols-2 gap-3">
+          <div className="mt-2 space-y-2.5">
             {quickActions.map((a) => (
               <Link
                 key={a.href}
                 href={a.href}
-                className="flex items-center gap-3 rounded-3xl border border-border bg-white p-3 shadow-[0_2px_10px_rgba(28,25,23,0.06)]"
+                className="flex items-center gap-3 rounded-2xl border border-border bg-white p-3 shadow-[0_2px_10px_rgba(28,25,23,0.06)]"
               >
-                <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-light text-forest">
+                <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-light text-forest">
                   <a.icon className="size-6" />
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-bold">{a.label}</span>
+                  <span className="block truncate text-[15px] font-bold">{a.label}</span>
                   <span className="block truncate text-xs text-muted">{a.desc}</span>
                 </span>
                 {a.pts != null && (
-                  <span className="flex shrink-0 items-center gap-1 rounded-full bg-amber-100 px-2 py-1 text-xs font-bold text-amber-800">
+                  <span className="flex shrink-0 items-center gap-1 rounded-full bg-amber-100 px-2.5 py-1 text-xs font-bold text-amber-800">
                     <Coins className="size-3.5" /> +{a.pts} pts
                   </span>
                 )}
@@ -249,17 +262,27 @@ export default function DashboardPage() {
                     className="w-44 shrink-0 snap-start overflow-hidden rounded-3xl border border-border bg-white shadow-[0_2px_10px_rgba(28,25,23,0.06)]"
                   >
                     <div className="relative">
-                      <TaskThumb variant={taskThumbVariant(s.activity_type)} className="h-24 w-full" />
+                      <Image
+                        src={taskThumbSrc(s.activity_type)}
+                        alt={`Ilustrasi ${ACTIVITY_LABEL[s.activity_type].toLowerCase()}`}
+                        width={800}
+                        height={533}
+                        className="h-24 w-full object-cover"
+                      />
                       <span className="absolute right-2 top-2 flex items-center gap-1 rounded-full bg-white/90 px-2 py-0.5 text-xs font-bold text-amber-800">
                         <Coins className="size-3.5" /> {POINTS_APPROVED} pts
                       </span>
                     </div>
                     <div className="p-3">
-                      <span
-                        className={`inline-flex rounded-full px-2 py-0.5 text-[11px] font-bold ${done ? "bg-light text-forest" : "bg-amber-100 text-amber-800"}`}
-                      >
-                        {done ? "Selesai" : "Berjalan"}
-                      </span>
+                      <div className="flex items-center justify-between">
+                        <span
+                          className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold ${done ? "bg-light text-forest" : "bg-amber-100 text-amber-800"}`}
+                        >
+                          <span className={`size-1.5 rounded-full ${done ? "bg-forest" : "bg-amber-500"}`} />
+                          {done ? "Selesai" : "Berjalan"}
+                        </span>
+                        <span className="text-[11px] font-semibold text-primary">Lihat detail ›</span>
+                      </div>
                       <p className="mt-1.5 text-sm font-bold leading-snug">
                         {ACTIVITY_LABEL[s.activity_type]} — {s.target_name}
                       </p>
@@ -390,9 +413,9 @@ function DashboardSkeleton() {
         </div>
       </Card>
       <div className={`mt-5 h-5 w-28 ${bar}`} />
-      <div className="mt-2 grid grid-cols-2 gap-3">
+      <div className="mt-2 space-y-2.5">
         {Array.from({ length: 6 }).map((_, i) => (
-          <div key={i} className="h-16 rounded-3xl bg-border/60" />
+          <div key={i} className="h-[68px] rounded-2xl bg-border/60" />
         ))}
       </div>
       <div className={`mt-5 h-5 w-44 ${bar}`} />

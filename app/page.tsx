@@ -1,7 +1,7 @@
+import Image from "next/image";
 import Link from "next/link";
 import { Camera, CheckCircle2, ClipboardCheck, Droplets, Leaf, Sprout, UtensilsCrossed } from "lucide-react";
 import { Button } from "@/components/ui";
-import { WelcomeScene } from "@/components/farm-illustration";
 
 const CONTOH = [
   { icon: UtensilsCrossed, text: "Pakan pagi · Kandang A", ok: "Terverifikasi" },
@@ -37,7 +37,7 @@ export default function Landing() {
               <p className="inline-flex items-center gap-2 rounded-full bg-white/80 px-3 py-1 text-sm font-semibold text-sky-800">
                 <Leaf className="size-4" /> Peternakan &amp; Pertanian
               </p>
-              <h1 className="mt-4 text-4xl font-bold leading-tight text-ink">
+              <h1 className="mt-4 text-[2.6rem] font-extrabold leading-[1.05] tracking-tight text-ink">
                 Selamat Datang
                 <br />
                 di GEMBBIRA
@@ -47,13 +47,24 @@ export default function Landing() {
                 foto sebagai bukti kerja petugas di lapangan.
               </p>
             </div>
-            <WelcomeScene className="mt-1 w-full" />
-            <div className="space-y-3 px-5 pb-6">
-              <Link href="/login" className="block">
-                <Button size="lg" className="w-full">
-                  Mulai
-                </Button>
-              </Link>
+            <div className="relative mt-4">
+              <Image
+                src="/images/hero-welcome.webp"
+                alt="Ilustrasi rumah kaca, petani bertopi memegang HP, dan drone membawa paket"
+                width={1200}
+                height={900}
+                priority
+                className="w-full"
+              />
+              <div className="absolute inset-x-0 bottom-4 flex justify-center px-5">
+                <Link href="/login" className="block w-full max-w-[320px]">
+                  <span className="block rounded-full bg-white py-3.5 text-center text-lg font-bold text-ink shadow-lg">
+                    Mulai
+                  </span>
+                </Link>
+              </div>
+            </div>
+            <div className="space-y-3 px-5 pb-6 pt-4">
               <a href="#cara-kerja" className="block">
                 <Button size="lg" variant="outline" className="w-full">
                   Lihat cara kerja

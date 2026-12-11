@@ -203,6 +203,31 @@ dari v2.x agar halaman tidak perlu ditulis ulang.
 - **Langkah lanjut (belum ada):** Web Push (VAPID + service worker) — perlu
   kunci VAPID dan penyimpanan subscription per pengguna.
 
+### UI/UX kit AgroPulse — ilustrasi gambar raster, layout persis kit (v3.8, tanpa migrasi)
+
+- **Bukan SVG lagi**: seluruh ilustrasi kini gambar raster (WebP, gaya
+  ilustrasi datar yang sama dengan kit) di `public/images/` — `hero-welcome`
+  (rumah kaca, petani bertopi memegang HP, drone membawa paket, tanah bibit),
+  `banner-farm` (lumbung merah, traktor, sapi, petani, pegunungan),
+  `thumb-ayam` (kandang ayam merah + ayam + tempat pakan) dan `thumb-tanaman`
+  (rumah kaca + gembor menyiram). `components/farm-illustration.tsx` dihapus.
+  Gambar dibuat dari gambar contoh kit sebagai referensi gaya, bukan aset
+  asli kit — jadi tampilannya sangat mirip, bukan 100% piksel-identik.
+- **Halaman utama ala layar 1 kit**: judul besar ekstra tebal
+  ("Selamat Datang di GEMBBIRA"), gambar hero memenuhi kartu, tombol "Mulai"
+  berupa pil putih yang menempel di bawah gambar (seperti tombol "Get Started"
+  di kit), lalu "Lihat cara kerja".
+- **Dashboard ala layar 2–3 kit**: spanduk berupa gambar ladang penuh dengan
+  sapaan "Hai, {nama}" + tanggal berwarna putih di atas gambar, chip
+  "Kondisi Kandang" dan "Jadwal Hari Ini" menempel di bawah gambar;
+  "Aksi Cepat" kini baris vertikal (ikon lingkaran, judul + deskripsi,
+  lencana "+25 pts" di kanan) seperti "Quick Actions" kit; kartu poin dengan
+  tombol pil ("Cara dapat poin" outline, "Tukar Hadiah" oranye); kartu tugas
+  piket memakai miniatur gambar + lencana poin + status (titik hijau
+  "Berjalan"/"Selesai") + tautan "Lihat detail ›" + jam piket.
+- Font tetap Plus Jakarta Sans (sudah mirip font kit); palet dan sistem poin
+  sama seperti v3.7.
+
 ### UI/UX kit AgroPulse — poin, tingkat member & ilustrasi ladang (v3.7, tanpa migrasi)
 
 - **Gaya visual kit**: palet dasar (tema "Kebun", dulu "Hutan") kini langit
