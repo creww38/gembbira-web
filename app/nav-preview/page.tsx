@@ -22,7 +22,7 @@ export default function NavPreviewPage() {
       <div className="space-y-10">
         {STATES.map((s) => (
           <section key={s.path} className="pt-8">
-            <p className="mb-2 text-xs font-semibold text-muted">{s.label}</p>
+            <p className="mb-10 text-xs font-semibold text-muted">{s.label}</p>
             <BottomNav previewPath={s.path} static />
           </section>
         ))}

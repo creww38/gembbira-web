@@ -95,8 +95,8 @@ export function BottomNav({ previewPath, static: isStatic }: { previewPath?: str
             </span>
             <span
               className={cn(
-                "absolute bottom-1.5 left-1/2 -translate-x-1/2 whitespace-nowrap text-[11px] font-semibold",
-                pathname === "/verifikasi" ? "text-primary" : "text-muted",
+                "absolute bottom-1.5 left-1/2 -translate-x-1/2 whitespace-nowrap text-[11px] font-semibold text-primary transition-all duration-500 ease",
+                pathname === "/verifikasi" ? "translate-y-0 opacity-100" : "translate-y-4 opacity-0",
               )}
             >
               Verifikasi
@@ -113,8 +113,8 @@ export function BottomNav({ previewPath, static: isStatic }: { previewPath?: str
             </span>
             <span
               className={cn(
-                "absolute bottom-1.5 left-1/2 -translate-x-1/2 whitespace-nowrap text-[11px] font-semibold",
-                pathname === "/lapor" ? "text-primary" : "text-muted",
+                "absolute bottom-1.5 left-1/2 -translate-x-1/2 whitespace-nowrap text-[11px] font-semibold text-primary transition-all duration-500 ease",
+                pathname === "/lapor" ? "translate-y-0 opacity-100" : "translate-y-4 opacity-0",
               )}
             >
               Lapor
