@@ -1,10 +1,12 @@
 /**
- * GEMBBIRA v3.2 — tema, pencapaian (achievements) & quest mingguan.
+ * GEMBBIRA v3.6 — tema, pencapaian (achievements) & quest bulanan tim.
  *
- * Semua dihitung dari data laporan & foto pengguna sendiri (tidak ada
- * tabel progress quest — quest mingguan dihitung live dari performed_at
- * minggu berjalan WIB; pencapaian yang diraih disimpan permanen di tabel
- * user_achievements lewat lib/api awardAchievements).
+ * Pencapaian dihitung dari data laporan & foto pengguna sendiri dan yang
+ * diraih disimpan permanen di tabel user_achievements (lib/api
+ * awardAchievements). Quest bulanan tim dihitung live dari laporan SEMUA
+ * anggota tim (PJ + anggota, satu weekday) di bulan berjalan WIB dan
+ * reset tiap tanggal 1; hadiah yang diklaim disimpan di tabel
+ * user_quest_claims (migrasi 0009).
  */
 import { addDays, jakartaDateOf, jakartaParts, jakartaWeekdayISO } from "./time";
 import type { ActivityReport, ActivityType } from "./types";
@@ -94,16 +96,64 @@ export function earnedKeys(stats: UserStats): string[] {
   return ACHIEVEMENTS.filter((a) => a.check(stats)).map((a) => a.key);
 }
 
-// --- Quest mingguan (reset tiap Senin, dihitung live) ------------------------
-export interface QuestDef {
+// --- Quest bulanan tim (reset tiap tanggal 1, progres bersama PJ + anggota) ---
+// Hadiahnya TKK Pramuka: TKK Berkebun (tugas tanaman) dan Juru Ayam
+// (tugas ayam). Quest dihitung live dari laporan tim di bulan berjalan WIB;
+// yang sudah diklaim disimpan permanen di tabel user_quest_claims lewat
+// lib/api claimQuest (migrasi 0009).
+export type QuestReward = "TKK Berkebun" | "Juru Ayam";
+export interface TeamQuestDef {
   key: string;
   title: string;
   desc: string;
+  /** "count": jumlah laporan jenis tertentu; "types": jumlah jenis tugas berbeda. */
+  mode: "count" | "types";
+  types: ActivityType[];
   target: number;
-  progress: (s: UserStats) => number;
+  rewards: QuestReward[];
 }
-export const WEEKLY_QUESTS: QuestDef[] = [
-  { key: "quest_5", title: "Kirim 5 laporan minggu ini", desc: "Laporan apa pun, tugas apa pun.", target: 5, progress: (s) => s.weekReports },
-  { key: "quest_types", title: "Kerjakan semua 6 jenis tugas", desc: "Pakan, siram, bersih, telur, rumput, hama.", target: 6, progress: (s) => s.weekTypes.size },
-  { key: "quest_days", title: "Aktif 3 hari minggu ini", desc: "Lapor di 3 hari berbeda.", target: 3, progress: (s) => s.weekDays },
+export const MONTHLY_TEAM_QUESTS: TeamQuestDef[] = [
+  { key: "pakan-teratur", title: "Pakan Teratur", desc: "Tim mengirim 12 laporan pemberian pakan dalam sebulan.", mode: "count", types: ["feeding"], target: 12, rewards: ["Juru Ayam"] },
+  { key: "telur-tercatat", title: "Telur Tercatat", desc: "Tim mencatat telur 4 kali dalam sebulan.", mode: "count", types: ["egg_count"], target: 4, rewards: ["Juru Ayam"] },
+  { key: "kebun-tersiram", title: "Kebun Tersiram", desc: "Tim menyiram tanaman 12 kali dalam sebulan.", mode: "count", types: ["watering"], target: 12, rewards: ["TKK Berkebun"] },
+  { key: "kebun-terawat", title: "Kebun Terawat", desc: "Tim membersihkan rumput & memantau hama 6 kali dalam sebulan.", mode: "count", types: ["weeding", "pest_monitoring"], target: 6, rewards: ["TKK Berkebun"] },
+  { key: "tim-serba-bisa", title: "Tim Serba Bisa", desc: "Tim menyelesaikan semua 6 jenis tugas dalam sebulan.", mode: "types", types: ["feeding", "watering", "cleaning", "egg_count", "weeding", "pest_monitoring"], target: 6, rewards: ["TKK Berkebun", "Juru Ayam"] },
 ];
+
+/** Nama hari piket (weekday ISO 1 = Senin .. 7 = Minggu). */
+export const WEEKDAY_NAMES = ["", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu"];
+
+/** Periode bulan berjalan WIB, format "YYYY-MM". */
+export function currentMonthPeriod(now = new Date()): string {
+  const p = jakartaParts(now);
+  return `${p.year}-${String(p.month).padStart(2, "0")}`;
+}
+/** Label bulan Indonesia, mis. "Desember 2026". */
+export function monthLabel(period: string): string {
+  const [y, m] = period.split("-").map(Number);
+  return new Date(y, (m || 1) - 1, 1).toLocaleDateString("id-ID", { month: "long", year: "numeric" });
+}
+/** Laporan yang performed_at-nya jatuh di bulan periode (WIB). */
+export function reportsInMonth(reports: ActivityReport[], period: string): ActivityReport[] {
+  return reports.filter((r) => jakartaDateOf(r.performed_at).slice(0, 7) === period);
+}
+
+export interface TeamQuestProgress {
+  quest: TeamQuestDef;
+  progress: number;
+  done: boolean;
+}
+/** Progres quest tim dari laporan tim di bulan berjalan (laporan ditolak tidak dihitung). */
+export function computeTeamQuestProgress(
+  reports: ActivityReport[],
+  quests: TeamQuestDef[] = MONTHLY_TEAM_QUESTS,
+): TeamQuestProgress[] {
+  const valid = reports.filter((r) => r.status !== "rejected");
+  return quests.map((q) => {
+    const progress =
+      q.mode === "types"
+        ? new Set(valid.filter((r) => q.types.includes(r.activity_type)).map((r) => r.activity_type)).size
+        : valid.filter((r) => q.types.includes(r.activity_type)).length;
+    return { quest: q, progress, done: progress >= q.target };
+  });
+}

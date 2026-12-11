@@ -11,6 +11,10 @@
 -- "activity-documentation" → pilih semua file → Delete. Baris foto di
 -- database tetap dihapus script ini, jadi file yang tersisa tidak lagi
 -- terhubung ke laporan apa pun.
+--
+-- CATATAN: tabel user_achievements baru ada SETELAH migrasi 0007 jalan.
+-- Supaya script ini tetap jalan walau 0007 belum dijalankan, hapusan
+-- lencana dibungkus pengecekan IF EXISTS di bawah — tidak perlu urutan khusus.
 -- ============================================================================
 -- YANG DIHAPUS (semua data hasil uji coba):
 --   activity_verifications  — persetujuan/penolakan laporan test
@@ -36,11 +40,19 @@ delete from activity_photos;
 delete from activity_reports;
 delete from notifications;
 delete from activity_logs;
-delete from user_achievements;
+-- user_achievements hanya ada bila migrasi 0007 sudah jalan — hapus
+-- bersyarat supaya script tidak gagal bila 0007 belum dijalankan.
+do $$
+begin
+  if exists (select 1 from information_schema.tables where table_schema = 'public' and table_name = 'user_achievements') then
+    delete from user_achievements;
+  end if;
+end $$;
 
 commit;
 
--- Verifikasi setelah jalan (harus 0 semua):
+-- Verifikasi setelah jalan (harus 0 semua; baris achievements hanya
+-- bila migrasi 0007 sudah jalan, kalau belum lewati baris terakhir):
 -- select 'reports' as tabel, count(*) from activity_reports
 -- union all select 'photos', count(*) from activity_photos
 -- union all select 'verifications', count(*) from activity_verifications

@@ -421,6 +421,125 @@ export async function listAllAchievements(_token: string | null): Promise<UserAc
   return (data ?? []) as UserAchievement[];
 }
 
+// --- Quest bulanan tim (v3.6) -------------------------------------------------
+export interface TeamMember {
+  id: string;
+  full_name: string;
+  isPj: boolean;
+}
+export interface TeamInfo {
+  weekday: number;
+  dayName: string;
+  members: TeamMember[];
+  pjNames: string[];
+}
+const TEAM_WEEKDAY_NAMES = ["", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu"];
+
+/**
+ * Tim piket pengguna saat ini (weekday 1–4, Senin–Kamis) beserta PJ-nya.
+ * PJ dikenali dari catatan jadwal ("PJ piket" di notes, lihat seed piket).
+ * Mengembalikan null bila pengguna bukan siswa piket (admin/super_admin).
+ * Sebelum migrasi 0009, anggota yang terlihat hanya diri sendiri.
+ */
+export async function getMyTeam(_token: string | null): Promise<TeamInfo | null> {
+  const sb = sbOrThrow();
+  const me = await getMe(null);
+  const { data: mine, error } = await sb
+    .from("activity_schedules")
+    .select("weekday")
+    .eq("assigned_to", me.id)
+    .limit(1);
+  if (error) throw toApiError(error, "Gagal memuat tim");
+  const weekday = (mine?.[0] as { weekday?: number } | undefined)?.weekday;
+  if (!weekday || weekday < 1 || weekday > 4) return null;
+  const { data: team, error: teamError } = await sb
+    .from("activity_schedules")
+    .select("assigned_to, notes")
+    .eq("weekday", weekday);
+  if (teamError) throw toApiError(teamError, "Gagal memuat tim");
+  const rows = (team ?? []) as { assigned_to: string | null; notes: string | null }[];
+  const memberIds = [...new Set(rows.map((r) => r.assigned_to).filter((x): x is string => !!x))];
+  const pjIds = new Set(rows.filter((r) => r.notes?.includes("PJ piket")).map((r) => r.assigned_to));
+  const { data: profs } = await sb.from("profiles").select("id, full_name").in("id", memberIds);
+  const byId = new Map(((profs ?? []) as { id: string; full_name: string }[]).map((p) => [p.id, p.full_name]));
+  const members: TeamMember[] = memberIds.map((id) => ({
+    id,
+    full_name: byId.get(id) ?? "Anggota",
+    isPj: pjIds.has(id),
+  }));
+  return {
+    weekday,
+    dayName: TEAM_WEEKDAY_NAMES[weekday],
+    members,
+    pjNames: members.filter((m) => m.isPj).map((m) => m.full_name),
+  };
+}
+
+export interface QuestClaim {
+  user_id: string;
+  quest_key: string;
+  period: string;
+  reward: string;
+  claimed_at: string;
+}
+
+/** Klaim hadiah quest pengguna saat ini. */
+export async function listMyQuestClaims(_token: string | null): Promise<QuestClaim[]> {
+  const sb = sbOrThrow();
+  const me = await getMe(null);
+  const { data, error } = await sb
+    .from("user_quest_claims")
+    .select("user_id, quest_key, period, reward, claimed_at")
+    .eq("user_id", me.id)
+    .order("claimed_at", { ascending: false });
+  if (error) throw toApiError(error, "Gagal memuat klaim quest");
+  return (data ?? []) as QuestClaim[];
+}
+
+/**
+ * Klaim hadiah sebuah quest untuk periode bulan tertentu. Mengembalikan
+ * true bila ini klaim baru, false bila quest itu sudah pernah diklaim
+ * di bulan yang sama (idempotent — kunci unik user_id, quest_key, period).
+ */
+export async function claimQuest(
+  _token: string | null,
+  questKey: string,
+  period: string,
+  reward: string,
+): Promise<boolean> {
+  const sb = sbOrThrow();
+  const me = await getMe(null);
+  const { data, error } = await sb
+    .from("user_quest_claims")
+    .upsert(
+      { user_id: me.id, quest_key: questKey, period, reward },
+      { onConflict: "user_id,quest_key,period", ignoreDuplicates: true },
+    )
+    .select("user_id");
+  if (error) {
+    if (/user_quest_claims|does not exist/i.test(error.message ?? "")) {
+      throw new ApiError(
+        400,
+        "Klaim hadiah butuh migrasi 0009 — jalankan supabase/migrations/0009_monthly_team_quests.sql di Supabase SQL Editor.",
+      );
+    }
+    throw toApiError(error, "Gagal mengklaim hadiah");
+  }
+  return (data?.length ?? 0) > 0;
+}
+
+/** Semua klaim quest semua pengguna (RLS: hanya admin yang melihat semua). */
+export async function listAllQuestClaims(_token: string | null): Promise<QuestClaim[]> {
+  const sb = sbOrThrow();
+  const { data, error } = await sb
+    .from("user_quest_claims")
+    .select("user_id, quest_key, period, reward, claimed_at")
+    .order("claimed_at", { ascending: false })
+    .limit(200);
+  if (error) throw toApiError(error, "Gagal memuat klaim quest");
+  return (data ?? []) as QuestClaim[];
+}
+
 /**
  * Beri tahu semua super admin bahwa seorang siswa (petugas) baru saja login.
  * Dipanggil sekali per sesi browser dari AuthProvider saat SIGNED_IN.
@@ -567,7 +686,7 @@ function parseLimit(n: number | undefined, def = 100): number {
 
 export async function listReports(
   _token: string | null,
-  params?: { type?: string; status?: string; user_id?: string; from?: string; to?: string; limit?: number },
+  params?: { type?: string; status?: string; user_id?: string; user_ids?: string[]; from?: string; to?: string; limit?: number },
 ): Promise<ActivityReport[]> {
   const sb = sbOrThrow();
   let query = sb
@@ -580,6 +699,7 @@ export async function listReports(
   if (params?.from) query = query.gte("submitted_at", params.from);
   if (params?.to) query = query.lte("submitted_at", params.to);
   if (params?.user_id) query = query.eq("user_id", params.user_id);
+  if (params?.user_ids?.length) query = query.in("user_id", params.user_ids);
   const { data, error } = await query;
   if (error) throw toApiError(error, "Gagal memuat laporan");
   const rows = (data ?? []) as ReportRow[];

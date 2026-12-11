@@ -203,6 +203,39 @@ dari v2.x agar halaman tidak perlu ditulis ulang.
 - **Langkah lanjut (belum ada):** Web Push (VAPID + service worker) — perlu
   kunci VAPID dan penyimpanan subscription per pengguna.
 
+### Quest bulanan tim + klaim hadiah TKK (migrasi 0009, v3.6)
+
+- **Quest tim, bukan perorangan**: progres quest dihitung dari laporan
+  SEMUA anggota satu tim piket (PJ + anggota, satu weekday Senin–Kamis)
+  dalam bulan berjalan WIB. PJ dan anggota melihat progres yang sama di
+  `/pengaturan` (kartu "Quest Bulanan Tim" — nama tim, PJ, jumlah anggota).
+- **Reset tiap tanggal 1**: quest dihitung live dari `performed_at` bulan
+  berjalan; tanggal 1 bulan berikutnya progres kembali 0 dan quest bisa
+  diklaim lagi.
+- **5 quest bulanan** (`lib/quests.ts` `MONTHLY_TEAM_QUESTS`, laporan
+  ditolak tidak dihitung):
+  - Pakan Teratur — tim 12 laporan pakan → hadiah **Juru Ayam**
+  - Telur Tercatat — tim 4 laporan catat telur → **Juru Ayam**
+  - Kebun Tersiram — tim 12 laporan penyiraman → **TKK Berkebun**
+  - Kebun Terawat — tim 6 laporan rumput + hama → **TKK Berkebun**
+  - Tim Serba Bisa — tim menyelesaikan 6 jenis tugas → **TKK Berkebun + Juru Ayam**
+- **Klaim hadiah**: bila quest selesai, tombol "Klaim Hadiah" muncul;
+  klaim tercatat di tabel `user_quest_claims` (satu pengguna, satu quest,
+  sekali per bulan — kunci unik `user_id, quest_key, period`). Klaim
+  kedua di bulan yang sama ditolak halus ("sudah pernah diklaim").
+  Kartu menampilkan "Diklaim ✓ tanggal" sesudahnya.
+- **Tim bisa saling melihat**: migrasi 0009 menambah kebijakan RLS
+  `schedules_read_team` dan `reports_read_team` — anggota tim dapat
+  melihat jadwal & laporan teman satu timnya (bukan tim lain), lewat
+  fungsi `SECURITY DEFINER` `my_team_weekdays()` /
+  `my_team_member_ids()` agar tidak rekursi RLS. Admin tetap melihat semua.
+- **Pantauan admin**: kartu "Progres Quest Tim" di `/pengaturan`
+  (admin/super_admin) menampilkan keempat tim dengan PJ, jumlah anggota,
+  laporan bulan ini, quest selesai x/5, dan hadiah yang sudah diklaim.
+- Quest mingguan lama (reset Senin, perorangan) diganti sistem ini.
+  Pencapaian (8 lencana permanen) tidak berubah. Tim Pramuka Jumat–Sabtu
+  tidak punya quest tim karena tidak ada akun siswa perorangan.
+
 ### Notifikasi jadi toast + hapus notifikasi (migrasi 0008, v3.5)
 
 - **Notifikasi sebagai toast**: notifikasi baru yang masuk selagi aplikasi
@@ -316,7 +349,9 @@ Karena tidak ada backend, semua aturan akses tinggal di database:
   mengubah status laporan + membuat verifikasi.
 - Petugas boleh mengubah laporannya sendiri yang berstatus `rejected`
   (dan mengembalikannya ke `pending_verification`).
-- Jadwal: petugas hanya jadwalnya; admin CRUD semua.
+- Jadwal: petugas hanya jadwalnya; admin CRUD semua. Sejak v3.6, anggota
+  tim piket juga bisa membaca jadwal & laporan teman satu timnya (weekday
+  yang sama) untuk progres quest tim.
 - Kandang/lahan: baca semua yang login, tulis hanya admin.
 - Notifikasi: baca hanya milik sendiri; insert hanya oleh admin, atau
   siapa pun yang memberi tahu admin/super_admin.
@@ -328,6 +363,8 @@ Karena tidak ada backend, semua aturan akses tinggal di database:
 - Foto profil (bucket `avatars`, publik): upload/update/hapus hanya ke
   path berawalan `user_id` sendiri; baca publik (tampil di header).
 - Pencapaian: baca milik sendiri atau admin; tulis hanya milik sendiri.
+- Klaim quest: baca milik sendiri atau admin; tulis (klaim) hanya milik
+  sendiri, sekali per quest per bulan.
 - Trigger `handle_new_user()`: akun Auth baru otomatis mendapat profil
   (role `petugas`, aktif). Profil yang sudah ada tidak tersentuh.
 
