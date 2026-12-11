@@ -2,17 +2,20 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
-  Bell, CalendarDays, Camera, CheckCircle2, ClipboardCheck, Clock, Droplets, FileText, History,
-  Plus, Settings, Users, UtensilsCrossed,
+  Bell, Brush, Bug, CalendarDays, Camera, CheckCircle2, ClipboardCheck, Clock, Coins, Droplets,
+  Egg, FileText, Gift, History, Leaf, Medal, Settings, Users, UtensilsCrossed,
 } from "lucide-react";
 import { AppShell, useCurrentUser } from "@/components/app-shell";
-import { Card, EmptyState } from "@/components/ui";
+import { Button, Card, EmptyState } from "@/components/ui";
+import { FarmBanner, TaskThumb, taskThumbVariant } from "@/components/farm-illustration";
 import { PhotoStrip, ReportList } from "@/components/report-list";
 import { WeeklyChart } from "@/components/weekly-chart";
 import { useAuth } from "@/lib/auth";
 import { getDashboardStats, listPhotos, listReports, listSchedules, type DashboardStats } from "@/lib/api";
+import { computePoints, memberTier, POINTS_APPROVED } from "@/lib/points";
+import { jakartaWeekdayISO } from "@/lib/time";
 import { fmtTime, todayISO } from "@/lib/utils";
-import { ACTIVITY_LABEL, ACTIVITY_TYPES, type ActivityReport, type ActivitySchedule } from "@/lib/types";
+import { ACTIVITY_LABEL, ACTIVITY_TYPES, type ActivityReport, type ActivitySchedule, type ActivityType } from "@/lib/types";
 import type { PhotoWithReport } from "@/lib/api";
 
 const MENU = [
@@ -26,6 +29,24 @@ const MENU = [
   { href: "/notifikasi", label: "Notifikasi", icon: Bell },
 ];
 
+/** Halaman lapor per jenis tugas (dipakai kartu tugas & aksi cepat). */
+const TASK_HREF: Record<ActivityType, string> = {
+  feeding: "/pakan",
+  watering: "/penyiraman",
+  cleaning: "/bersihkan",
+  egg_count: "/telur",
+  weeding: "/rumput",
+  pest_monitoring: "/hama",
+};
+const TASK_ICON: Record<ActivityType, typeof Droplets> = {
+  feeding: UtensilsCrossed,
+  watering: Droplets,
+  cleaning: Brush,
+  egg_count: Egg,
+  weeding: Leaf,
+  pest_monitoring: Bug,
+};
+
 export default function DashboardPage() {
   const { token } = useAuth();
   const user = useCurrentUser();
@@ -33,6 +54,8 @@ export default function DashboardPage() {
   const [reports, setReports] = useState<ActivityReport[]>([]);
   const [schedules, setSchedules] = useState<ActivitySchedule[]>([]);
   const [photos, setPhotos] = useState<PhotoWithReport[]>([]);
+  const [pointsReports, setPointsReports] = useState<ActivityReport[]>([]);
+  const [showHowToEarn, setShowHowToEarn] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const today = todayISO();
@@ -44,17 +67,20 @@ export default function DashboardPage() {
     let alive = true;
     (async () => {
       try {
-        const [s, r, sc, ph] = await Promise.all([
+        const [s, r, sc, ph, pr] = await Promise.all([
           getDashboardStats(token),
           listReports(token, { limit: 5, ...(isPetugas && user ? { user_id: user.id } : {}) }),
           listSchedules(token),
           listPhotos(token, { limit: 6 }),
+          // Poin: laporan sendiri (petugas) atau semua laporan (admin).
+          listReports(token, { limit: 500, ...(isPetugas && user ? { user_id: user.id } : {}) }),
         ]);
         if (!alive) return;
         setStats(s);
         setReports(r);
         setSchedules(sc);
         setPhotos(ph);
+        setPointsReports(pr);
       } catch (e) {
         if (alive) setError(e instanceof Error ? e.message : "Gagal memuat dashboard.");
       } finally {
@@ -80,39 +106,176 @@ export default function DashboardPage() {
   const mySchedules = isPetugas
     ? schedules.filter((s) => s.assigned_to === user?.id && s.is_active)
     : schedules.filter((s) => s.is_active);
+  // Tugas piket hari ini (weekday hari ini; null = berlaku setiap hari).
+  const todayWeekday = jakartaWeekdayISO(today);
+  const todayTasks = mySchedules.filter((s) => s.weekday == null || s.weekday === todayWeekday);
+  // Status kandang hari ini: Optimal bila semua laporan hari ini sudah disetujui.
+  const kandangStatus =
+    (t?.total ?? 0) === 0
+      ? "Belum ada laporan"
+      : (t?.pendingVerification ?? 0) > 0
+        ? "Menunggu verifikasi"
+        : "Optimal";
+  const points = computePoints(pointsReports);
+  const tier = memberTier(points);
+  const firstName = user?.full_name?.split(" ")[0] ?? "";
+  const todayLabel = new Date().toLocaleDateString("id-ID", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
+  const quickActions = isSuperAdmin
+    ? [
+        { href: "/verifikasi", label: "Verifikasi Laporan", desc: "Periksa & setujui laporan", icon: ClipboardCheck, pts: null },
+        { href: "/riwayat", label: "Lihat Riwayat", desc: "Semua laporan masuk", icon: History, pts: null },
+      ]
+    : ACTIVITY_TYPES.map((type) => ({
+        href: TASK_HREF[type],
+        label: `Lapor ${ACTIVITY_LABEL[type]}`,
+        desc: `Kirim laporan ${ACTIVITY_LABEL[type].toLowerCase()}`,
+        icon: TASK_ICON[type],
+        pts: POINTS_APPROVED,
+      }));
 
   return (
-    <AppShell title="Dashboard" subtitle={`Selamat datang, ${user?.full_name ?? ""} — ringkasan aktivitas hari ini (WIB).`}>
-      <div className="mb-5 flex gap-2 no-print">
-        {isSuperAdmin ? (
-          <Link href="/verifikasi" className="flex-1">
-            <span className="flex min-h-12 items-center justify-center gap-2 rounded-xl bg-forest px-4 font-semibold text-white">
-              <ClipboardCheck className="size-5" /> Verifikasi Laporan
-            </span>
-          </Link>
-        ) : (
-          <>
-            <Link href="/pakan" className="flex-1">
-              <span className="flex min-h-12 items-center justify-center gap-2 rounded-xl bg-primary px-4 font-semibold text-white">
-                <Plus className="size-5" /> Lapor Pakan
-              </span>
-            </Link>
-            <Link href="/penyiraman" className="flex-1">
-              <span className="flex min-h-12 items-center justify-center gap-2 rounded-xl bg-light px-4 font-semibold text-forest">
-                <Plus className="size-5" /> Lapor Siram
-              </span>
-            </Link>
-          </>
-        )}
-      </div>
-
+    <AppShell title="Dashboard" subtitle="Ringkasan aktivitas hari ini (WIB).">
       {loading ? (
         <DashboardSkeleton />
       ) : error ? (
         <p className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-800">{error}</p>
       ) : (
         <>
-          <div className="grid grid-cols-2 gap-3">
+          {/* Spanduk sapaan ala kit: ilustrasi ladang + status hari ini */}
+          <section className="overflow-hidden rounded-3xl bg-gradient-to-b from-sky-400 to-sky-200">
+            <div className="px-5 pt-5">
+              <p className="text-sm text-sky-900/70">Hai, selamat datang kembali</p>
+              <h1 className="mt-0.5 text-2xl font-bold leading-tight text-ink">{firstName}</h1>
+              <p className="mt-0.5 text-sm text-ink/60">{todayLabel}</p>
+              <div className="mt-3 flex gap-2">
+                <span className="rounded-2xl bg-white/90 px-3 py-2 text-xs font-semibold">
+                  <span className="block text-muted">Kondisi Kandang</span>
+                  <span className="text-sm font-bold text-forest">{kandangStatus}</span>
+                </span>
+                <span className="rounded-2xl bg-white/90 px-3 py-2 text-xs font-semibold">
+                  <span className="block text-muted">Jadwal Hari Ini</span>
+                  <span className="text-sm font-bold text-forest">{todayTasks.length} tugas</span>
+                </span>
+              </div>
+            </div>
+            <FarmBanner className="mt-2 h-36 w-full" />
+          </section>
+
+          {/* Kartu poin & tingkat keanggotaan */}
+          <Card className="mt-4 p-5">
+            <div className="flex items-center justify-between">
+              <span className="flex items-center gap-1.5 text-sm font-semibold text-amber-700">
+                <Medal className="size-5" /> {tier.current.name} member
+              </span>
+              <Link href="/pengaturan" className="text-sm font-semibold text-primary">
+                Lihat Hadiah ›
+              </Link>
+            </div>
+            <p className="mt-2 text-4xl font-bold">
+              {points.toLocaleString("id-ID")}
+              <span className="ml-1 text-base font-semibold text-muted">pts</span>
+            </p>
+            <div className="mt-2 h-2 overflow-hidden rounded-full bg-cream">
+              <div className="h-full rounded-full bg-primary" style={{ width: `${Math.round(tier.progress * 100)}%` }} />
+            </div>
+            <p className="mt-1.5 text-xs text-muted">
+              {tier.next
+                ? `${tier.toNext.toLocaleString("id-ID")} poin lagi ke ${tier.next.name} Member`
+                : "Tingkat tertinggi tercapai!"}
+            </p>
+            <div className="mt-3 flex gap-2">
+              <Button variant="outline" size="sm" className="flex-1" onClick={() => setShowHowToEarn((v) => !v)}>
+                Cara dapat poin
+              </Button>
+              <Link href="/pengaturan" className="flex-1">
+                <Button size="sm" className="w-full">
+                  <Gift className="size-4" /> Tukar Hadiah
+                </Button>
+              </Link>
+            </div>
+            {showHowToEarn && (
+              <p className="mt-3 rounded-xl bg-cream px-3 py-2 text-xs leading-relaxed text-muted">
+                +{POINTS_APPROVED} poin untuk setiap laporan yang disetujui, +10 poin untuk laporan yang terkirim.
+                Hadiah TKK (TKK Berkebun &amp; Juru Ayam) diklaim lewat quest bulanan tim di Pengaturan.
+              </p>
+            )}
+          </Card>
+
+          {/* Aksi cepat */}
+          <h2 className="mt-5 font-bold">Aksi Cepat</h2>
+          <div className="mt-2 grid grid-cols-2 gap-3">
+            {quickActions.map((a) => (
+              <Link
+                key={a.href}
+                href={a.href}
+                className="flex items-center gap-3 rounded-3xl border border-border bg-white p-3 shadow-[0_2px_10px_rgba(28,25,23,0.06)]"
+              >
+                <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-light text-forest">
+                  <a.icon className="size-6" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-bold">{a.label}</span>
+                  <span className="block truncate text-xs text-muted">{a.desc}</span>
+                </span>
+                {a.pts != null && (
+                  <span className="flex shrink-0 items-center gap-1 rounded-full bg-amber-100 px-2 py-1 text-xs font-bold text-amber-800">
+                    <Coins className="size-3.5" /> +{a.pts} pts
+                  </span>
+                )}
+              </Link>
+            ))}
+          </div>
+
+          {/* Tugas piket hari ini */}
+          <div className="mt-5 flex items-center justify-between">
+            <h2 className="font-bold">Tugas Piket Hari Ini</h2>
+            <Link href="/jadwal" className="text-sm font-semibold text-primary">
+              Lihat jadwal
+            </Link>
+          </div>
+          {todayTasks.length ? (
+            <div className="-mx-4 mt-2 flex snap-x gap-3 overflow-x-auto px-4 pb-1">
+              {todayTasks.map((s) => {
+                const done = (stats?.today.byType?.[s.activity_type] ?? 0) > 0;
+                return (
+                  <Link
+                    key={s.id}
+                    href={TASK_HREF[s.activity_type]}
+                    className="w-44 shrink-0 snap-start overflow-hidden rounded-3xl border border-border bg-white shadow-[0_2px_10px_rgba(28,25,23,0.06)]"
+                  >
+                    <div className="relative">
+                      <TaskThumb variant={taskThumbVariant(s.activity_type)} className="h-24 w-full" />
+                      <span className="absolute right-2 top-2 flex items-center gap-1 rounded-full bg-white/90 px-2 py-0.5 text-xs font-bold text-amber-800">
+                        <Coins className="size-3.5" /> {POINTS_APPROVED} pts
+                      </span>
+                    </div>
+                    <div className="p-3">
+                      <span
+                        className={`inline-flex rounded-full px-2 py-0.5 text-[11px] font-bold ${done ? "bg-light text-forest" : "bg-amber-100 text-amber-800"}`}
+                      >
+                        {done ? "Selesai" : "Berjalan"}
+                      </span>
+                      <p className="mt-1.5 text-sm font-bold leading-snug">
+                        {ACTIVITY_LABEL[s.activity_type]} — {s.target_name}
+                      </p>
+                      <p className="mt-0.5 flex items-center gap-1 text-xs text-muted">
+                        <Clock className="size-3.5" /> {fmtTime(`${today}T${s.scheduled_time}:00+07:00`)} WIB
+                      </p>
+                    </div>
+                  </Link>
+                );
+              })}
+            </div>
+          ) : (
+            <EmptyState title="Tidak ada tugas hari ini" desc="Belum ada jadwal aktif untuk hari ini." />
+          )}
+
+          <div className="mt-5 grid grid-cols-2 gap-3">
             {statCards.map((s) => (
               <Card key={s.label} className="p-4">
                 <div className="flex items-center justify-between">
@@ -142,27 +305,6 @@ export default function DashboardPage() {
             <div className="mt-3">
               <WeeklyChart data={stats?.weekly ?? []} />
             </div>
-          </Card>
-
-          <Card className="mt-5 p-5">
-            <h2 className="font-bold">Jadwal Hari Ini</h2>
-            {mySchedules.length ? (
-              <ul className="mt-3 space-y-2">
-                {mySchedules.map((s) => (
-                  <li key={s.id} className="flex items-center justify-between rounded-xl bg-cream px-3 py-2.5 text-sm">
-                    <span>
-                      <span className="block font-semibold">
-                        {ACTIVITY_LABEL[s.activity_type]} · {s.target_name}
-                      </span>
-                      <span className="text-muted">{s.assigned_name ?? ""}</span>
-                    </span>
-                    <span className="font-bold text-forest">{fmtTime(`${today}T${s.scheduled_time}:00+07:00`)}</span>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <EmptyState title="Tidak ada jadwal" desc="Belum ada jadwal aktif untuk hari ini." />
-            )}
           </Card>
 
           <Card className="mt-5 p-5">
@@ -237,7 +379,29 @@ function DashboardSkeleton() {
   const bar = "rounded bg-border";
   return (
     <div className="animate-pulse" aria-label="Memuat dashboard" aria-busy="true">
-      <div className="grid grid-cols-2 gap-3">
+      <div className="h-56 rounded-3xl bg-border/60" />
+      <Card className="mt-4 p-5">
+        <div className={`h-5 w-32 ${bar}`} />
+        <div className={`mt-3 h-10 w-40 ${bar}`} />
+        <div className="mt-3 h-2 rounded-full bg-border/60" />
+        <div className="mt-3 flex gap-2">
+          <div className="h-11 flex-1 rounded-xl bg-border/60" />
+          <div className="h-11 flex-1 rounded-xl bg-border/60" />
+        </div>
+      </Card>
+      <div className={`mt-5 h-5 w-28 ${bar}`} />
+      <div className="mt-2 grid grid-cols-2 gap-3">
+        {Array.from({ length: 6 }).map((_, i) => (
+          <div key={i} className="h-16 rounded-3xl bg-border/60" />
+        ))}
+      </div>
+      <div className={`mt-5 h-5 w-44 ${bar}`} />
+      <div className="mt-2 flex gap-3 overflow-hidden">
+        {Array.from({ length: 3 }).map((_, i) => (
+          <div key={i} className="h-44 w-44 shrink-0 rounded-3xl bg-border/60" />
+        ))}
+      </div>
+      <div className="mt-5 grid grid-cols-2 gap-3">
         {Array.from({ length: 7 }).map((_, i) => (
           <Card key={i} className="p-4">
             <div className="flex items-center justify-between">
@@ -263,14 +427,6 @@ function DashboardSkeleton() {
         <div className={`h-5 w-40 ${bar}`} />
         <div className={`mt-2 h-4 w-56 ${bar}`} />
         <div className="mt-3 h-56 rounded-xl bg-border/60" />
-      </Card>
-      <Card className="mt-5 p-5">
-        <div className={`h-5 w-36 ${bar}`} />
-        <div className="mt-3 space-y-2">
-          {Array.from({ length: 3 }).map((_, i) => (
-            <div key={i} className="h-12 rounded-xl bg-border/60" />
-          ))}
-        </div>
       </Card>
       <Card className="mt-5 p-5">
         <div className={`h-5 w-36 ${bar}`} />

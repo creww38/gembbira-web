@@ -203,6 +203,33 @@ dari v2.x agar halaman tidak perlu ditulis ulang.
 - **Langkah lanjut (belum ada):** Web Push (VAPID + service worker) — perlu
   kunci VAPID dan penyimpanan subscription per pengguna.
 
+### UI/UX kit AgroPulse — poin, tingkat member & ilustrasi ladang (v3.7, tanpa migrasi)
+
+- **Gaya visual kit**: palet dasar (tema "Kebun", dulu "Hutan") kini langit
+  biru + tombol oranye + hijau status + krem hangat; kartu membulat
+  (`rounded-3xl`), tombol lapor di tengah navigasi bawah jadi oranye.
+  Tema Laut/Senja/Anggur tetap sebagai pilihan dan menimpa token yang sama.
+- **Ilustrasi SVG asli** (`components/farm-illustration.tsx`): adegan
+  sambutan (petani bertopi, rumah kaca, drone, ayam), spanduk dashboard
+  (lumbung merah, ladang, pagar), dan miniatur kartu tugas (kandang ayam /
+  rumah kaca). Warna ilustrasi sengaja tetap, tidak mengikuti tema profil.
+- **Halaman utama**: hero jadi kartu langit biru berilustrasi dengan judul
+  "Selamat Datang di GEMBBIRA" dan tombol oranye "Mulai".
+- **Dashboard gaya kit**: spanduk sapaan "Hai, {nama}" + tanggal + chip
+  "Kondisi Kandang" (Optimal / Menunggu verifikasi / Belum ada laporan) dan
+  "Jadwal Hari Ini"; kartu poin dengan tingkat member; "Aksi Cepat" 6 jenis
+  tugas (atau Verifikasi/Riwayat untuk super admin) dengan lencana "+25 pts";
+  "Tugas Piket Hari Ini" sebagai kartu geser horizontal berminiatur, lencana
+  poin, status Selesai/Berjalan, dan jam piket (hanya jadwal weekday hari ini).
+- **Sistem poin** (`lib/points.ts`, dihitung live, tanpa tabel baru):
+  laporan disetujui = 25 poin, terkirim = 10 poin, ditolak = 0. Tingkat:
+  Bronze 0, Silver 500, Gold 1000, Platinum 2500; kartu menampilkan progres
+  ke tingkat berikutnya. Untuk petugas poinnya dari laporan sendiri; untuk
+  admin/super_admin dari semua laporan ("Poin Tim"). Tombol "Tukar Hadiah"
+  mengarah ke quest bulanan tim di /pengaturan (hadiah TKK tetap diklaim di sana).
+- Skeleton dashboard mengikuti layout baru (spanduk, kartu poin, aksi cepat,
+  kartu tugas).
+
 ### Quest bulanan tim + klaim hadiah TKK (migrasi 0009, v3.6)
 
 - **Quest tim, bukan perorangan**: progres quest dihitung dari laporan

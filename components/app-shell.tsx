@@ -170,7 +170,7 @@ export function AppShell({ children, title, subtitle }: { children: ReactNode; t
                 aria-label="Verifikasi laporan"
                 className="flex flex-col items-center justify-center pb-2"
               >
-                <span className="flex size-14 -translate-y-3 items-center justify-center rounded-full bg-forest text-white shadow-lg ring-4 ring-cream">
+                <span className="flex size-14 -translate-y-3 items-center justify-center rounded-full bg-primary text-white shadow-lg ring-4 ring-cream">
                   <ClipboardCheck className="size-7" />
                 </span>
                 <span className={cn("text-[11px] font-semibold", pathname === "/verifikasi" ? "text-primary" : "text-muted")}>
@@ -183,7 +183,7 @@ export function AppShell({ children, title, subtitle }: { children: ReactNode; t
                 aria-label="Lapor aktivitas"
                 className="flex flex-col items-center justify-center pb-2"
               >
-                <span className="flex size-14 -translate-y-3 items-center justify-center rounded-full bg-forest text-white shadow-lg ring-4 ring-cream">
+                <span className="flex size-14 -translate-y-3 items-center justify-center rounded-full bg-primary text-white shadow-lg ring-4 ring-cream">
                   <Plus className="size-7" />
                 </span>
                 <span className={cn("text-[11px] font-semibold", pathname === "/lapor" ? "text-primary" : "text-muted")}>

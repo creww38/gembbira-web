@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Camera, CheckCircle2, ClipboardCheck, Droplets, Leaf, Sprout, UtensilsCrossed } from "lucide-react";
 import { Button } from "@/components/ui";
+import { WelcomeScene } from "@/components/farm-illustration";
 
 const CONTOH = [
   { icon: UtensilsCrossed, text: "Pakan pagi · Kandang A", ok: "Terverifikasi" },
@@ -31,23 +32,26 @@ export default function Landing() {
         </header>
 
         <main className="px-4 pb-10">
-          <section className="py-6">
-            <p className="inline-flex items-center gap-2 rounded-full bg-light px-3 py-1 text-sm font-semibold text-forest">
-              <Leaf className="size-4" /> Peternakan &amp; Pertanian
-            </p>
-            <h1 className="mt-4 text-4xl font-bold leading-tight text-ink">
-              Grow Better,
-              <br />
-              Build Smarter.
-            </h1>
-            <p className="mt-4 text-lg leading-relaxed text-muted">
-              GEMBBIRA membantu pengelola memantau pemberian pakan ayam dan penyiraman tanaman — dengan dokumentasi
-              foto sebagai bukti kerja petugas di lapangan.
-            </p>
-            <div className="mt-6 space-y-3">
+          <section className="mt-2 overflow-hidden rounded-3xl bg-gradient-to-b from-sky-300 via-sky-200 to-sky-100">
+            <div className="px-5 pt-6">
+              <p className="inline-flex items-center gap-2 rounded-full bg-white/80 px-3 py-1 text-sm font-semibold text-sky-800">
+                <Leaf className="size-4" /> Peternakan &amp; Pertanian
+              </p>
+              <h1 className="mt-4 text-4xl font-bold leading-tight text-ink">
+                Selamat Datang
+                <br />
+                di GEMBBIRA
+              </h1>
+              <p className="mt-3 text-lg leading-relaxed text-ink/70">
+                Grow Better, Build Smarter — pantau pemberian pakan ayam dan penyiraman tanaman, dengan dokumentasi
+                foto sebagai bukti kerja petugas di lapangan.
+              </p>
+            </div>
+            <WelcomeScene className="mt-1 w-full" />
+            <div className="space-y-3 px-5 pb-6">
               <Link href="/login" className="block">
                 <Button size="lg" className="w-full">
-                  Masuk ke Dashboard
+                  Mulai
                 </Button>
               </Link>
               <a href="#cara-kerja" className="block">
@@ -55,11 +59,13 @@ export default function Landing() {
                   Lihat cara kerja
                 </Button>
               </a>
+              <p className="text-center text-sm text-ink/60">
+                Tanpa IoT, tanpa sensor — fokus pada aktivitas, dokumentasi, dan verifikasi.
+              </p>
             </div>
-            <p className="mt-3 text-sm text-muted">Tanpa IoT, tanpa sensor — fokus pada aktivitas, dokumentasi, dan verifikasi.</p>
           </section>
 
-          <section className="rounded-3xl border border-border bg-white p-5 shadow-sm">
+          <section className="mt-6 rounded-3xl border border-border bg-white p-5 shadow-sm">
             <div className="flex items-center justify-between">
               <p className="text-sm font-semibold text-muted">Hari ini, di lapangan</p>
               <span className="rounded-full bg-light px-2.5 py-1 text-xs font-semibold text-forest">Contoh tampilan</span>

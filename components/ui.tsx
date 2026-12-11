@@ -22,7 +22,7 @@ export function Button({ className, variant = "primary", size = "md", ...props }
   );
 }
 export function Card({ className, children }: { className?: string; children: ReactNode }) {
-  return <div className={cn("rounded-2xl border border-border bg-white shadow-[0_1px_2px_rgba(23,37,28,0.06)]", className)}>{children}</div>;
+  return <div className={cn("rounded-3xl border border-border bg-white shadow-[0_2px_10px_rgba(28,25,23,0.06)]", className)}>{children}</div>;
 }
 export function Input({ className, ...props }: InputHTMLAttributes<HTMLInputElement>) {
   return <input className={cn("flex h-12 w-full rounded-xl border border-border bg-white px-3 text-base text-ink outline-none placeholder:text-muted focus:border-primary focus:ring-2 focus:ring-primary/20", className)} {...props} />;

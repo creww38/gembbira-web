@@ -1,16 +1,18 @@
 @import "tailwindcss";
 @theme {
-  --color-forest: #14532D;
-  --color-primary: #16A34A;
-  --color-light: #DCFCE7;
-  --color-cream: #FAFAF0;
-  --color-dark: #17251C;
-  --color-ink: #17251C;
-  --color-muted: #5b6b60;
-  --color-border: #e3e8e0;
-  --color-background: #FAFAF0;
+  /* Palet kit AgroPulse (v3.7): langit biru, oranye CTA, hijau status,
+     krem hangat. Tema "Hutan" adalah palet ini; tema lain menimpanya. */
+  --color-forest: #15803D;
+  --color-primary: #F97316;
+  --color-light: #E0F2FE;
+  --color-cream: #FFF9EF;
+  --color-dark: #1C1917;
+  --color-ink: #1C1917;
+  --color-muted: #78716C;
+  --color-border: #E7E5E4;
+  --color-background: #FFF9EF;
   --color-card: #FFFFFF;
-  --color-shell: #DFE3D8;
+  --color-shell: #DBEAFE;
   --font-sans: "Plus Jakarta Sans", "Inter", ui-sans-serif, system-ui, sans-serif;
 }
 /* Tema pilihan pengguna (data-theme di <html>, diterapkan dari profil).

@@ -20,7 +20,7 @@ export interface ThemeDef {
   swatches: [string, string, string, string];
 }
 export const THEMES: ThemeDef[] = [
-  { id: "hutan", label: "Hutan", desc: "Hijau khas GEMBBIRA", swatches: ["#14532D", "#16A34A", "#DCFCE7", "#FAFAF0"] },
+  { id: "hutan", label: "Kebun", desc: "Gaya AgroPulse — langit biru & oranye", swatches: ["#15803D", "#F97316", "#E0F2FE", "#FFF9EF"] },
   { id: "laut", label: "Laut", desc: "Biru segar", swatches: ["#0c4a6e", "#0284c7", "#e0f2fe", "#EDF5FA"] },
   { id: "senja", label: "Senja", desc: "Oranye hangat", swatches: ["#7c2d12", "#ea580c", "#ffedd5", "#FDF3E7"] },
   { id: "anggur", label: "Anggur", desc: "Ungu lembut", swatches: ["#581c87", "#9333ea", "#f3e8ff", "#F6F0FA"] },
