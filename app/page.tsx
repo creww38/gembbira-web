@@ -12,6 +12,7 @@ import {
   Egg,
   FileSpreadsheet,
   Leaf,
+  Ruler,
   Sprout,
   UtensilsCrossed,
 } from "lucide-react";
@@ -57,6 +58,7 @@ const TUGAS = [
   { icon: Egg, label: "Catat Telur" },
   { icon: Leaf, label: "Bersihkan Rumput" },
   { icon: Bug, label: "Pantau Hama" },
+  { icon: Ruler, label: "Ukur Pertumbuhan" },
 ];
 
 const LANGKAH = [
@@ -177,7 +179,7 @@ export default function Landing() {
           <div className="mx-auto grid w-full max-w-6xl grid-cols-3 divide-x divide-border px-4 sm:px-6">
             {[
               { n: "40", label: "Siswa piket Senin–Kamis" },
-              { n: "6", label: "Jenis tugas piket" },
+              { n: "7", label: "Jenis tugas piket" },
               { n: "6 hari", label: "Jadwal piket per minggu" },
             ].map((s) => (
               <div key={s.label} className="px-3 py-6 text-center sm:py-8">

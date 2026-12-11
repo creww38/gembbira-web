@@ -104,7 +104,7 @@ export default function RiwayatPage() {
   }, [reports]);
 
   return (
-    <AppShell title="Riwayat Aktivitas" subtitle="Semua laporan 6 tugas piket dan verifikasi.">
+    <AppShell title="Riwayat Aktivitas" subtitle="Semua laporan 7 tugas piket dan verifikasi.">
       <Card className="mb-5 p-4">
         <div className="grid gap-3">
           <Field label="Dari Tanggal">

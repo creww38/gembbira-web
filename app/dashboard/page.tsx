@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import {
   Bell, Brush, Bug, CalendarDays, Camera, CheckCircle2, ClipboardCheck, Clock, Coins, Droplets,
-  Egg, FileText, Gift, History, Leaf, Medal, Settings, Trophy, Users, UtensilsCrossed,
+  Egg, FileText, Gift, History, Leaf, Medal, Ruler, Settings, Trophy, Users, UtensilsCrossed,
 } from "lucide-react";
 import { AppShell, useCurrentUser } from "@/components/app-shell";
 import { Button, Card, EmptyState } from "@/components/ui";
@@ -37,6 +37,7 @@ const TASK_HREF: Record<ActivityType, string> = {
   egg_count: "/telur",
   weeding: "/rumput",
   pest_monitoring: "/hama",
+  growth_measurement: "/pertumbuhan",
 };
 const TASK_ICON: Record<ActivityType, typeof Droplets> = {
   feeding: UtensilsCrossed,
@@ -45,11 +46,12 @@ const TASK_ICON: Record<ActivityType, typeof Droplets> = {
   egg_count: Egg,
   weeding: Leaf,
   pest_monitoring: Bug,
+  growth_measurement: Ruler,
 };
 
 /** Miniatur gambar per jenis tugas (ilustrasi raster ala kit). */
 function taskThumbSrc(type: ActivityType): string {
-  return type === "watering" || type === "weeding" || type === "pest_monitoring"
+  return type === "watering" || type === "weeding" || type === "pest_monitoring" || type === "growth_measurement"
     ? "/images/thumb-tanaman.webp"
     : "/images/thumb-ayam.webp";
 }
@@ -422,7 +424,7 @@ function DashboardSkeleton() {
       </Card>
       <div className={`mt-5 h-5 w-28 ${bar}`} />
       <div className="mt-2 space-y-2.5">
-        {Array.from({ length: 7 }).map((_, i) => (
+        {Array.from({ length: 8 }).map((_, i) => (
           <div key={i} className="h-[68px] rounded-2xl bg-border/60" />
         ))}
       </div>
@@ -446,7 +448,7 @@ function DashboardSkeleton() {
       <Card className="mt-5 p-5">
         <div className={`h-5 w-40 ${bar}`} />
         <div className="mt-3 space-y-2">
-          {Array.from({ length: 6 }).map((_, i) => (
+          {Array.from({ length: 7 }).map((_, i) => (
             <div key={i} className="flex justify-between">
               <div className={`h-4 w-32 ${bar}`} />
               <div className={`h-4 w-16 ${bar}`} />

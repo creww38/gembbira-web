@@ -99,10 +99,11 @@ export interface HealthStatus {
 
 const PHOTOS_BUCKET = "activity-documentation";
 const AVATARS_BUCKET = "avatars";
+const PLOT_PHOTOS_BUCKET = "plot-photos";
 const PROFILE_COLS = "id, full_name, email, role, is_active, created_at, avatar_url, theme";
-const ACTIVITY_TYPES: ActivityType[] = ["feeding", "watering", "cleaning", "egg_count", "weeding", "pest_monitoring"];
+const ACTIVITY_TYPES: ActivityType[] = ["feeding", "watering", "cleaning", "egg_count", "weeding", "pest_monitoring", "growth_measurement"];
 const CHICKEN_TASKS = new Set<string>(["feeding", "cleaning", "egg_count"]);
-const QUANTITY_REQUIRED = new Set<string>(["feeding", "egg_count"]);
+const QUANTITY_REQUIRED = new Set<string>(["feeding", "egg_count", "growth_measurement"]);
 
 function sbOrThrow(): SupabaseClient {
   const sb = getSupabaseBrowser();
@@ -582,7 +583,7 @@ export async function getDashboardStats(_token: string | null): Promise<Dashboar
   const reports = (todayReports ?? []) as { id: string; schedule_id: string | null; activity_type: string; target_id: string; status: string; user_id: string; submitted_at: string }[];
   const total = reports.length;
   const byType: Record<ActivityType, number> = {
-    feeding: 0, watering: 0, cleaning: 0, egg_count: 0, weeding: 0, pest_monitoring: 0,
+    feeding: 0, watering: 0, cleaning: 0, egg_count: 0, weeding: 0, pest_monitoring: 0, growth_measurement: 0,
   };
   for (const r of reports) {
     if (r.activity_type in byType) byType[r.activity_type as ActivityType]++;
@@ -730,7 +731,8 @@ function validateReportBody(body: {
     body.quantity != null &&
     body.activity_type !== "feeding" &&
     body.activity_type !== "watering" &&
-    body.activity_type !== "egg_count"
+    body.activity_type !== "egg_count" &&
+    body.activity_type !== "growth_measurement"
   ) {
     throw new ApiError(400, "Tugas ini tidak memakai jumlah");
   }
@@ -801,7 +803,13 @@ export async function createReport(
     })
     .select(REPORT_COLS)
     .single();
-  if (error || !data) throw toApiError(error, "Gagal membuat laporan");
+  if (error || !data) {
+    // Jenis tugas baru butuh nilai enum dari migrasi 0010.
+    if (error && /invalid input value for enum|growth_measurement/i.test(error.message)) {
+      throw new ApiError(400, "Jenis tugas ini butuh migrasi 0010 — minta admin menjalankan migrasi 0010 di Supabase SQL Editor.");
+    }
+    throw toApiError(error, "Gagal membuat laporan");
+  }
 
   const maps = await loadMaps(sb);
   const enriched = await mapReport(sb, data as ReportRow, maps, new Map());
@@ -1419,12 +1427,65 @@ export async function deleteCoop(_token: string | null, id: string): Promise<voi
 
 export async function listPlots(_token: string | null): Promise<FarmPlot[]> {
   const sb = sbOrThrow();
+  const withThumb = await sb
+    .from("farm_plots")
+    .select("id, name, description, plant_type, thumbnail_url, created_at")
+    .order("name", { ascending: true });
+  if (!withThumb.error) return (withThumb.data ?? []) as FarmPlot[];
+  // Migrasi 0010 belum jalan (kolom thumbnail_url belum ada) — daftar lahan
+  // tetap tampil tanpa thumbnail agar form lapor tidak rusak.
   const { data, error } = await sb
     .from("farm_plots")
     .select("id, name, description, plant_type, created_at")
     .order("name", { ascending: true });
   if (error) throw toApiError(error, "Gagal memuat lahan");
   return (data ?? []) as FarmPlot[];
+}
+
+/**
+ * Unggah foto lahan (thumbnail) agar siswa mengenali area yang disiram /
+ * dibersihkan rumputnya. Bucket PUBLIC 'plot-photos', path <plot_id>/thumbnail.jpg.
+ */
+export async function uploadPlotThumbnail(_token: string | null, plotId: string, file: File): Promise<string> {
+  const sb = sbOrThrow();
+  const me = await getMe(null);
+  if (!isAdminRole(me.role)) throw new ApiError(403, "Akses ditolak");
+  if (!file.type.startsWith("image/")) throw new ApiError(400, "Hanya file gambar yang diizinkan");
+  if (file.size > 10 * 1024 * 1024) throw new ApiError(400, "File foto melebihi 10 MB");
+  const path = `${plotId}/thumbnail.jpg`;
+  const { error: upErr } = await sb.storage
+    .from(PLOT_PHOTOS_BUCKET)
+    .upload(path, file, { contentType: file.type || "image/jpeg", upsert: true });
+  if (upErr) {
+    throw new ApiError(400, "Gagal mengunggah foto lahan — pastikan migrasi 0010 sudah dijalankan di Supabase SQL Editor.");
+  }
+  const url = `${supabaseUrl()}/storage/v1/object/public/${PLOT_PHOTOS_BUCKET}/${path}?v=${Date.now()}`;
+  const { error } = await sb.from("farm_plots").update({ thumbnail_url: url }).eq("id", plotId);
+  if (error) {
+    throw new ApiError(400, "Foto terunggah tapi gagal disimpan — pastikan migrasi 0010 sudah dijalankan di Supabase SQL Editor.");
+  }
+  await logActivity(sb, me.id, "farm_plots.thumbnail", `${me.full_name} memperbarui foto lahan ${plotId}`);
+  return url;
+}
+
+/** Pengukuran pertumbuhan terakhir untuk satu lahan (tinggi cm + tanggal). */
+export async function lastGrowthMeasurement(
+  _token: string | null,
+  plotId: string,
+): Promise<{ quantity: number; performed_at: string } | null> {
+  const sb = sbOrThrow();
+  const { data, error } = await sb
+    .from("activity_reports")
+    .select("quantity, performed_at")
+    .eq("activity_type", "growth_measurement")
+    .eq("target_id", plotId)
+    .neq("status", "rejected")
+    .order("performed_at", { ascending: false })
+    .limit(1);
+  if (error || !data?.length) return null;
+  const row = data[0] as { quantity: number | null; performed_at: string };
+  if (row.quantity == null) return null;
+  return { quantity: row.quantity, performed_at: row.performed_at };
 }
 
 export async function createPlot(

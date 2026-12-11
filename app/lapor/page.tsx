@@ -13,6 +13,7 @@ const HREF: Record<string, string> = {
   egg_count: "/telur",
   weeding: "/rumput",
   pest_monitoring: "/hama",
+  growth_measurement: "/pertumbuhan",
 };
 
 export default function LaporPage() {

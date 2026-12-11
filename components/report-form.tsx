@@ -1,11 +1,13 @@
 "use client";
 import { useEffect, useState } from "react";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
+import { Check } from "lucide-react";
 import { Button, Field, Input, Select, Textarea } from "./ui";
 import { PhotoUploader, type PendingPhoto } from "./photo-uploader";
 import { useToast } from "./toast";
 import { reportSchema } from "@/lib/validations";
-import { createReport, listCoops, listPlots, uploadPhoto } from "@/lib/api";
+import { createReport, lastGrowthMeasurement, listCoops, listPlots, uploadPhoto } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { ACTIVITY_META, isChickenTask, type ActivityType } from "@/lib/types";
 
@@ -14,7 +16,8 @@ export function ReportForm({ type, initialReportId }: { type: ActivityType; init
   const toast = useToast();
   const router = useRouter();
   const meta = ACTIVITY_META[type];
-  const [targets, setTargets] = useState<{ id: string; name: string; plant?: string }[]>([]);
+  const [targets, setTargets] = useState<{ id: string; name: string; plant?: string; thumbnail?: string | null }[]>([]);
+  const [lastGrowth, setLastGrowth] = useState<{ quantity: number; performed_at: string } | null>(null);
   const [targetsLoading, setTargetsLoading] = useState(true);
   const [targetId, setTargetId] = useState("");
   const [quantity, setQuantity] = useState("");
@@ -47,7 +50,7 @@ export function ReportForm({ type, initialReportId }: { type: ActivityType; init
         } else {
           const list = await listPlots(token);
           if (!alive) return;
-          setTargets(list.map((t) => ({ id: t.id, name: t.name, plant: t.plant_type })));
+          setTargets(list.map((t) => ({ id: t.id, name: t.name, plant: t.plant_type, thumbnail: t.thumbnail_url ?? null })));
         }
       } catch (e) {
         toast(e instanceof Error ? e.message : "Gagal memuat daftar target.", "err");
@@ -65,6 +68,25 @@ export function ReportForm({ type, initialReportId }: { type: ActivityType; init
     if (targets.length && !targetId) setTargetId(targets[0].id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [targets]);
+
+  // Ukur pertumbuhan: tampilkan pengukuran terakhir lahan terpilih.
+  useEffect(() => {
+    if (type !== "growth_measurement" || !token || !targetId) {
+      setLastGrowth(null);
+      return;
+    }
+    let alive = true;
+    lastGrowthMeasurement(token, targetId)
+      .then((g) => {
+        if (alive) setLastGrowth(g);
+      })
+      .catch(() => {
+        if (alive) setLastGrowth(null);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [type, token, targetId]);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -145,21 +167,68 @@ export function ReportForm({ type, initialReportId }: { type: ActivityType; init
 
   return (
     <form onSubmit={submit} className="space-y-4">
-      <Field label={meta.targetLabel}>
-        <Select value={targetId} onChange={(e) => setTargetId(e.target.value)} disabled={targetsLoading}>
+      {isPlantTask ? (
+        <Field label={meta.targetLabel} hint="Ketuk foto lahan yang baru kamu kerjakan.">
           {targetsLoading ? (
-            <option>Memuat…</option>
+            <p className="rounded-xl bg-cream px-4 py-3 text-sm text-muted">Memuat daftar lahan…</p>
           ) : targets.length ? (
-            targets.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.name}
-              </option>
-            ))
+            <div className="grid grid-cols-2 gap-3">
+              {targets.map((t) => {
+                const selected = t.id === targetId;
+                return (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => setTargetId(t.id)}
+                    aria-pressed={selected}
+                    className={`overflow-hidden rounded-2xl border-2 bg-white text-left transition ${
+                      selected ? "border-primary shadow-md" : "border-border"
+                    }`}
+                  >
+                    <span className="relative block aspect-[4/3]">
+                      <Image
+                        src={t.thumbnail || "/images/thumb-tanaman.webp"}
+                        alt={`Foto ${t.name}`}
+                        fill
+                        sizes="(max-width: 480px) 50vw, 220px"
+                        className="object-cover"
+                        unoptimized={Boolean(t.thumbnail)}
+                      />
+                      {selected && (
+                        <span className="absolute right-2 top-2 flex size-6 items-center justify-center rounded-full bg-primary text-white shadow">
+                          <Check className="size-4" />
+                        </span>
+                      )}
+                    </span>
+                    <span className="block px-3 py-2">
+                      <span className="block truncate text-sm font-bold text-ink">{t.name}</span>
+                      {t.plant && <span className="block truncate text-xs text-muted">{t.plant}</span>}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
           ) : (
-            <option value="">Belum ada data — hubungi admin</option>
+            <p className="rounded-xl bg-cream px-4 py-3 text-sm text-muted">Belum ada lahan — hubungi admin.</p>
           )}
-        </Select>
-      </Field>
+        </Field>
+      ) : (
+        <Field label={meta.targetLabel}>
+          <Select value={targetId} onChange={(e) => setTargetId(e.target.value)} disabled={targetsLoading}>
+            {targetsLoading ? (
+              <option>Memuat…</option>
+            ) : targets.length ? (
+              targets.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.name}
+                </option>
+              ))
+            ) : (
+              <option value="">Belum ada data — hubungi admin</option>
+            )}
+          </Select>
+        </Field>
+      )}
       {isFeeding && (
         <Field label="Jenis Pakan">
           <Input value={extra} onChange={(e) => setExtra(e.target.value)} placeholder="cth: Konsentrat Petelur" required />
@@ -169,6 +238,12 @@ export function ReportForm({ type, initialReportId }: { type: ActivityType; init
         <Field label="Jenis Tanaman">
           <Input value={plantOf(targetId)} readOnly />
         </Field>
+      )}
+      {type === "growth_measurement" && lastGrowth && (
+        <p className="rounded-xl bg-light px-4 py-3 text-sm text-ink">
+          Pengukuran terakhir lahan ini: <strong>{lastGrowth.quantity} cm</strong> ·{" "}
+          {new Date(lastGrowth.performed_at).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" })}
+        </p>
       )}
       {needsQuantity && (
         <Field label={meta.quantityLabel + (meta.quantity === "optional" ? " (opsional)" : "")} hint={meta.quantity === "optional" ? "Boleh dikosongkan." : undefined}>
@@ -180,7 +255,7 @@ export function ReportForm({ type, initialReportId }: { type: ActivityType; init
               inputMode="decimal"
               value={quantity}
               onChange={(e) => setQuantity(e.target.value)}
-              placeholder={type === "egg_count" ? "12" : "40"}
+              placeholder={type === "egg_count" ? "12" : type === "growth_measurement" ? "45" : "40"}
               required={meta.quantity === "required"}
             />
             {meta.units.length > 1 ? (

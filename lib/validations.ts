@@ -1,9 +1,9 @@
 import { z } from "zod";
 
-export const ACTIVITY_TYPES = ["feeding", "watering", "cleaning", "egg_count", "weeding", "pest_monitoring"] as const;
+export const ACTIVITY_TYPES = ["feeding", "watering", "cleaning", "egg_count", "weeding", "pest_monitoring", "growth_measurement"] as const;
 
-/** Jumlah wajib hanya untuk pakan & telur; air opsional; sisanya tanpa jumlah. */
-const QUANTITY_REQUIRED = ["feeding", "egg_count"] as const;
+/** Jumlah wajib hanya untuk pakan, telur & ukur pertumbuhan; air opsional; sisanya tanpa jumlah. */
+const QUANTITY_REQUIRED = ["feeding", "egg_count", "growth_measurement"] as const;
 
 export const reportSchema = z
   .object({
@@ -21,7 +21,7 @@ export const reportSchema = z
     if ((QUANTITY_REQUIRED as readonly string[]).includes(v.activity_type) && v.quantity == null) {
       ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["quantity"], message: "Jumlah wajib diisi." });
     }
-    if (v.quantity != null && v.activity_type !== "feeding" && v.activity_type !== "watering" && v.activity_type !== "egg_count") {
+    if (v.quantity != null && v.activity_type !== "feeding" && v.activity_type !== "watering" && v.activity_type !== "egg_count" && v.activity_type !== "growth_measurement") {
       ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["quantity"], message: "Tugas ini tidak memakai jumlah." });
     }
   });

@@ -5,14 +5,15 @@ export type ActivityType =
   | "cleaning"
   | "egg_count"
   | "weeding"
-  | "pest_monitoring";
+  | "pest_monitoring"
+  | "growth_measurement";
 export type ReportStatus =
   | "scheduled" | "completed" | "pending_verification" | "approved" | "rejected" | "overdue";
 
 export interface Profile { id: string; full_name: string; email: string; role: Role; is_active: boolean; created_at: string; avatar_url?: string | null; theme?: string | null; }
 export interface UserAchievement { user_id: string; achievement_key: string; earned_at: string; }
 export interface Coop { id: string; name: string; description: string; created_at: string; }
-export interface FarmPlot { id: string; name: string; description: string; plant_type: string; created_at: string; }
+export interface FarmPlot { id: string; name: string; description: string; plant_type: string; thumbnail_url?: string | null; created_at: string; }
 export interface ActivitySchedule {
   id: string; activity_type: ActivityType; target_id: string; target_name: string;
   assigned_to: string | null; assigned_name?: string; scheduled_time: string; recurrence: "harian" | "mingguan" | "sekali";
@@ -42,7 +43,7 @@ export const STATUS_LABEL: Record<ReportStatus, string> = {
   approved: "Disetujui", rejected: "Ditolak", overdue: "Terlewat",
 };
 
-/** 6 tugas rutin piket — MA & MTs TARBIYATUSSHIBYAN (lihat lib/piket.ts). */
+/** 7 tugas rutin piket — MA & MTs TARBIYATUSSHIBYAN (lihat lib/piket.ts). */
 export const ACTIVITY_LABEL: Record<ActivityType, string> = {
   feeding: "Pemberian Pakan",
   watering: "Penyiraman",
@@ -50,6 +51,7 @@ export const ACTIVITY_LABEL: Record<ActivityType, string> = {
   egg_count: "Catat Telur",
   weeding: "Bersihkan Rumput",
   pest_monitoring: "Pantau Hama",
+  growth_measurement: "Ukur Pertumbuhan",
 };
 
 export type ActivityTarget = "coop" | "plot";
@@ -104,6 +106,12 @@ export const ACTIVITY_META: Record<ActivityType, ActivityMeta> = {
     quantity: "none", quantityLabel: "",
     units: [], defaultUnit: "",
     hint: "Memantau pertumbuhan tanaman Holtikultura dari hama tanaman.",
+  },
+  growth_measurement: {
+    label: "Ukur Pertumbuhan", target: "plot", targetLabel: "Area / Lahan",
+    quantity: "required", quantityLabel: "Tinggi Tanaman",
+    units: ["cm"], defaultUnit: "cm",
+    hint: "Mengukur tinggi tanaman (cm) untuk memantau pertumbuhannya, lengkap dengan foto bukti.",
   },
 };
 

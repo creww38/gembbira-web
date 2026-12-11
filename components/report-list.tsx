@@ -1,7 +1,7 @@
 "use client";
 import Image from "next/image";
 import Link from "next/link";
-import { Brush, Bug, Droplets, Egg, Leaf, UtensilsCrossed } from "lucide-react";
+import { Brush, Bug, Droplets, Egg, Leaf, Ruler, UtensilsCrossed } from "lucide-react";
 import { ACTIVITY_LABEL, type ActivityReport, type ActivityType } from "@/lib/types";
 import { fmtDateTime } from "@/lib/utils";
 import { StatusBadge } from "./ui";
@@ -13,6 +13,7 @@ export const ACTIVITY_ICON: Record<ActivityType, typeof Droplets> = {
   egg_count: Egg,
   weeding: Leaf,
   pest_monitoring: Bug,
+  growth_measurement: Ruler,
 };
 
 /** Daftar laporan sebagai kartu mobile — bukan tabel. */

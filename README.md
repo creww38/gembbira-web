@@ -203,6 +203,24 @@ dari v2.x agar halaman tidak perlu ditulis ulang.
 - **Langkah lanjut (belum ada):** Web Push (VAPID + service worker) — perlu
   kunci VAPID dan penyimpanan subscription per pengguna.
 
+### Thumbnail lahan + ukur pertumbuhan tanaman (v3.12, migrasi 0010)
+
+- **Thumbnail lahan**: tiap lahan/sawah bisa diberi foto (admin/super admin
+  mengunggah di Pengaturan → Lahan / Area Tanam → Tambah/Ganti Foto; bucket
+  publik `plot-photos`, kolom `farm_plots.thumbnail_url`). Di form lapor
+  tugas tanaman (penyiraman, rumput, hama, pertumbuhan), pilihan lahan kini
+  berupa **grid kartu foto** — siswa mengetuk foto area yang baru dikerjakan
+  agar tidak salah lahan. Lahan tanpa foto memakai ilustrasi tanaman bawaan.
+  Sebelum migrasi 0010 jalan, daftar lahan tetap tampil (tanpa thumbnail).
+- **Ukur Pertumbuhan** — jenis tugas ke-7 (`growth_measurement`, halaman
+  `/pertumbuhan`): catat **tinggi tanaman dalam cm** (wajib) + foto bukti.
+  Form menampilkan pengukuran terakhir lahan terpilih. Muncul di Aksi Cepat
+  dashboard, halaman Lapor, jadwal, riwayat, laporan, dan unduhan Excel.
+  Quest "Tim Serba Bisa" dan pencapaian "Serba Bisa" kini 7 jenis tugas.
+- **Migrasi 0010** (`0010_plant_thumbnails_growth.sql`): nilai enum baru,
+  kolom `thumbnail_url`, bucket + kebijakan `plot-photos`. Tanpa migrasi,
+  laporan pertumbuhan dan unggah foto lahan gagal dengan pesan jelas.
+
 ### Halaman depan jadi web biasa (v3.11, tanpa migrasi)
 
 - Halaman utama (`/`) kini seperti web pada umumnya: header lengket dengan

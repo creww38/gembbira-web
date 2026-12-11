@@ -86,7 +86,7 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { key: "laporan_pertama", title: "Laporan Pertama", desc: "Kirim laporan pertamamu.", check: (s) => s.totalReports >= 1 },
   { key: "rajin_10", title: "Rajin Melapor", desc: "Kirim 10 laporan.", check: (s) => s.totalReports >= 10 },
   { key: "legenda_50", title: "Legenda Piket", desc: "Kirim 50 laporan.", check: (s) => s.totalReports >= 50 },
-  { key: "serba_bisa", title: "Serba Bisa", desc: "Kerjakan semua 6 jenis tugas.", check: (s) => s.typesDone.size >= 6 },
+  { key: "serba_bisa", title: "Serba Bisa", desc: "Kerjakan semua 7 jenis tugas.", check: (s) => s.typesDone.size >= 7 },
   { key: "beruntun_3", title: "3 Hari Beruntun", desc: "Lapor 3 hari berturut-turut.", check: (s) => s.streakDays >= 3 },
   { key: "beruntun_7", title: "7 Hari Beruntun", desc: "Lapor 7 hari berturut-turut.", check: (s) => s.streakDays >= 7 },
   { key: "terpercaya_5", title: "Paling Terpercaya", desc: "5 laporanmu disetujui.", check: (s) => s.approvedReports >= 5 },
@@ -117,7 +117,7 @@ export const MONTHLY_TEAM_QUESTS: TeamQuestDef[] = [
   { key: "telur-tercatat", title: "Telur Tercatat", desc: "Tim mencatat telur 4 kali dalam sebulan.", mode: "count", types: ["egg_count"], target: 4, rewards: ["Juru Ayam"] },
   { key: "kebun-tersiram", title: "Kebun Tersiram", desc: "Tim menyiram tanaman 12 kali dalam sebulan.", mode: "count", types: ["watering"], target: 12, rewards: ["TKK Berkebun"] },
   { key: "kebun-terawat", title: "Kebun Terawat", desc: "Tim membersihkan rumput & memantau hama 6 kali dalam sebulan.", mode: "count", types: ["weeding", "pest_monitoring"], target: 6, rewards: ["TKK Berkebun"] },
-  { key: "tim-serba-bisa", title: "Tim Serba Bisa", desc: "Tim menyelesaikan semua 6 jenis tugas dalam sebulan.", mode: "types", types: ["feeding", "watering", "cleaning", "egg_count", "weeding", "pest_monitoring"], target: 6, rewards: ["TKK Berkebun", "Juru Ayam"] },
+  { key: "tim-serba-bisa", title: "Tim Serba Bisa", desc: "Tim menyelesaikan semua 7 jenis tugas dalam sebulan.", mode: "types", types: ["feeding", "watering", "cleaning", "egg_count", "weeding", "pest_monitoring", "growth_measurement"], target: 7, rewards: ["TKK Berkebun", "Juru Ayam"] },
 ];
 
 /** Nama hari piket (weekday ISO 1 = Senin .. 7 = Minggu). */

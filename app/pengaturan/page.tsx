@@ -1,5 +1,6 @@
 "use client";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import {
   BadgeCheck, CalendarCheck, CalendarRange, Camera, Crown, Flag, Flame,
@@ -12,7 +13,7 @@ import { useToast } from "@/components/toast";
 import { useAuth } from "@/lib/auth";
 import {
   awardAchievements, createCoop, createPlot, deleteCoop, deletePlot, getHealth,
-  listCoops, listMyAchievements, listPhotos, listPlots, listReports,
+  listCoops, listMyAchievements, listPhotos, listPlots, listReports, uploadPlotThumbnail,
   type HealthStatus,
 } from "@/lib/api";
 import { supabaseUrl } from "@/lib/config";
@@ -46,6 +47,26 @@ export default function PengaturanPage() {
   const [plotName, setPlotName] = useState("");
   const [plotPlant, setPlotPlant] = useState("");
   const [earned, setEarned] = useState<Map<string, string>>(new Map());
+  const plotPhotoInput = useRef<HTMLInputElement>(null);
+  const [photoPlotId, setPhotoPlotId] = useState<string | null>(null);
+  const [photoBusy, setPhotoBusy] = useState(false);
+
+  async function onPlotPhoto(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file || !token || !photoPlotId) return;
+    setPhotoBusy(true);
+    try {
+      await uploadPlotThumbnail(token, photoPlotId, file);
+      toast("Foto lahan diperbarui.");
+      await load();
+    } catch (err) {
+      toast(err instanceof Error ? err.message : "Gagal mengunggah foto lahan.", "err");
+    } finally {
+      setPhotoBusy(false);
+      setPhotoPlotId(null);
+    }
+  }
 
   const load = useCallback(async () => {
     if (!token) return;
@@ -201,28 +222,56 @@ export default function PengaturanPage() {
 
       <Card className="mb-5 p-5">
         <h2 className="font-bold">Lahan / Area Tanam</h2>
+        <p className="mt-1 text-sm text-muted">
+          Foto lahan tampil sebagai thumbnail di form lapor tanaman, agar siswa mengenali area yang baru disiram
+          atau dibersihkan rumputnya.
+        </p>
+        <input ref={plotPhotoInput} type="file" accept="image/*" className="hidden" onChange={onPlotPhoto} />
         <ul className="mt-3 space-y-2">
           {plots.map((p) => (
-            <li key={p.id} className="flex items-center justify-between gap-2 rounded-xl bg-cream px-4 py-3 text-sm">
-              <span>
-                <strong>{p.name}</strong>
-                <span className="block text-muted">
+            <li key={p.id} className="flex items-center gap-3 rounded-xl bg-cream px-3 py-3 text-sm">
+              <span className="relative block h-14 w-[4.5rem] shrink-0 overflow-hidden rounded-lg">
+                <Image
+                  src={p.thumbnail_url || "/images/thumb-tanaman.webp"}
+                  alt={`Foto ${p.name}`}
+                  fill
+                  sizes="72px"
+                  className="object-cover"
+                  unoptimized={Boolean(p.thumbnail_url)}
+                />
+              </span>
+              <span className="min-w-0 flex-1">
+                <strong className="block truncate">{p.name}</strong>
+                <span className="block truncate text-muted">
                   {p.plant_type} · {p.description}
                 </span>
               </span>
               {canManage && (
-                <Button
-                  size="sm"
-                  variant="danger"
-                  onClick={() => {
-                    if (!token || !confirm(`Hapus ${p.name}?`)) return;
-                    deletePlot(token, p.id)
-                      .then(() => load())
-                      .catch((e: unknown) => toast(e instanceof Error ? e.message : "Gagal menghapus.", "err"));
-                  }}
-                >
-                  Hapus
-                </Button>
+                <span className="flex shrink-0 flex-col gap-1.5">
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    disabled={photoBusy}
+                    onClick={() => {
+                      setPhotoPlotId(p.id);
+                      plotPhotoInput.current?.click();
+                    }}
+                  >
+                    {p.thumbnail_url ? "Ganti Foto" : "Tambah Foto"}
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="danger"
+                    onClick={() => {
+                      if (!token || !confirm(`Hapus ${p.name}?`)) return;
+                      deletePlot(token, p.id)
+                        .then(() => load())
+                        .catch((e: unknown) => toast(e instanceof Error ? e.message : "Gagal menghapus.", "err"));
+                    }}
+                  >
+                    Hapus
+                  </Button>
+                </span>
               )}
             </li>
           ))}
