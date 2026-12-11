@@ -220,7 +220,17 @@ dari v2.x agar halaman tidak perlu ditulis ulang.
   gelembung dan memutih; label tab yang tidak aktif disembunyikan dan muncul
   naik dari bawah saat aktif — persis contoh. Navbar dipindah ke komponen
   sendiri `components/bottom-nav.tsx` (bar 70px). Diverifikasi visual lewat
-  halaman pratinjau /nav-preview (sementara, dihapus sebelum rilis).
+  halaman pratinjau /nav-preview: gelembung + ikon + label + tombol tengah
+  lolos di semua keadaan; lekuk luar di tab tepi (Beranda/Profil) terpotong
+  tepi bar — sama seperti contoh aslinya.
+- **v3.10.2 — label tombol tengah ikut sembunyi saat tidak aktif** (persis
+  contoh) + rapikan pratinjau.
+- **v3.10.3 — navbar mengambang (floating pill)**: Crew menilai dua lingkaran
+  oranye (gelembung + tombol +) terlihat aneh. Bar kini pil putih membulat
+  yang melayang di atas konten (tidak menempel ke tepi bawah, bayangan
+  lembut); hanya tombol tengah (+) yang oranye pekat; tab aktif ditandai pil
+  oranye muda yang bergeser dengan transform + ikon naik sedikit + membesar +
+  jadi oranye. Class `.nav-bubble` dihapus.
 - **Tombol + tepat di tengah**: tab Quest dihapus dari navbar — kini kembali
   4 tab + tombol tengah dalam grid 5 kolom (2 kiri, tombol tengah, 2 kanan),
   jadi simetris. Sebelumnya 6 kolom (Quest menambah 1 di kanan) membuat

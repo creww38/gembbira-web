@@ -14,10 +14,10 @@ const STATES = [
 export default function NavPreviewPage() {
   return (
     <main className="mx-auto min-h-dvh w-full max-w-[480px] bg-cream px-4 py-6">
-      <h1 className="text-lg font-bold">Pratinjau navbar (5 keadaan)</h1>
+      <h1 className="text-lg font-bold">Pratinjau navbar mengambang (5 keadaan)</h1>
       <p className="mb-6 text-sm text-muted">
-        Gelembung oranye harus separuh di atas bar dengan lekuk cekung di kiri-kanan, ikon tab aktif putih di
-        dalam gelembung, label aktif terlihat di bawah.
+        Bar putih membulat yang melayang di atas konten; hanya tombol + yang oranye pekat. Tab aktif ditandai
+        pil oranye muda yang bergeser, ikonnya naik sedikit + jadi oranye.
       </p>
       <div className="space-y-10">
         {STATES.map((s) => (
