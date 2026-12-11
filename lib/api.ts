@@ -1427,13 +1427,18 @@ export async function deleteCoop(_token: string | null, id: string): Promise<voi
 
 export async function listPlots(_token: string | null): Promise<FarmPlot[]> {
   const sb = sbOrThrow();
+  // Coba kolom terlengkap dulu; turun bertahap bila migrasi 0011/0010
+  // belum jalan agar daftar lahan tetap tampil.
+  const full = await sb
+    .from("farm_plots")
+    .select("id, name, description, plant_type, thumbnail_url, planted_at, harvest_days, created_at")
+    .order("name", { ascending: true });
+  if (!full.error) return (full.data ?? []) as FarmPlot[];
   const withThumb = await sb
     .from("farm_plots")
     .select("id, name, description, plant_type, thumbnail_url, created_at")
     .order("name", { ascending: true });
   if (!withThumb.error) return (withThumb.data ?? []) as FarmPlot[];
-  // Migrasi 0010 belum jalan (kolom thumbnail_url belum ada) — daftar lahan
-  // tetap tampil tanpa thumbnail agar form lapor tidak rusak.
   const { data, error } = await sb
     .from("farm_plots")
     .select("id, name, description, plant_type, created_at")
@@ -1512,7 +1517,7 @@ export async function createPlot(
 export async function updatePlot(
   _token: string | null,
   id: string,
-  body: { name?: string; description?: string; plant_type?: string },
+  body: { name?: string; description?: string; plant_type?: string; planted_at?: string | null; harvest_days?: number | null },
 ): Promise<FarmPlot> {
   const sb = sbOrThrow();
   const me = await getMe(null);
@@ -1521,13 +1526,21 @@ export async function updatePlot(
   if (body.name !== undefined && (!body.name.trim() || body.name.trim().length > 100)) {
     throw new ApiError(400, "Nama wajib diisi (maks. 100 karakter)");
   }
+  if (body.harvest_days != null && (!Number.isInteger(body.harvest_days) || body.harvest_days <= 0 || body.harvest_days > 730)) {
+    throw new ApiError(400, "Umur panen harus 1–730 hari");
+  }
   const { data, error } = await sb
     .from("farm_plots")
     .update(body)
     .eq("id", id)
     .select("id, name, description, plant_type, created_at")
     .single();
-  if (error || !data) throw new ApiError(404, "Lahan tidak ditemukan");
+  if (error || !data) {
+    if (error && /planted_at|harvest_days|column/i.test(error.message)) {
+      throw new ApiError(400, "Hitung mundur panen butuh migrasi 0011 — jalankan migrasi 0011 di Supabase SQL Editor.");
+    }
+    throw new ApiError(404, "Lahan tidak ditemukan");
+  }
   return data as FarmPlot;
 }
 

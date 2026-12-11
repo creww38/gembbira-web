@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import {
   BadgeCheck, CalendarCheck, CalendarRange, Camera, Crown, Flag, Flame,
-  Sparkles, Trophy,
+  Sparkles, Sprout, Trophy,
 } from "lucide-react";
 import { AppShell, useCurrentUser } from "@/components/app-shell";
 import { FotoProfilCard, TemaCard } from "@/components/profile-custom";
@@ -13,9 +13,10 @@ import { useToast } from "@/components/toast";
 import { useAuth } from "@/lib/auth";
 import {
   awardAchievements, createCoop, createPlot, deleteCoop, deletePlot, getHealth,
-  listCoops, listMyAchievements, listPhotos, listPlots, listReports, uploadPlotThumbnail,
+  listCoops, listMyAchievements, listPhotos, listPlots, listReports, updatePlot, uploadPlotThumbnail,
   type HealthStatus,
 } from "@/lib/api";
+import { fmtDateShort, harvestInfo } from "@/lib/harvest";
 import { supabaseUrl } from "@/lib/config";
 import {
   ACHIEVEMENTS, computeStats, earnedKeys,
@@ -224,12 +225,14 @@ export default function PengaturanPage() {
         <h2 className="font-bold">Lahan / Area Tanam</h2>
         <p className="mt-1 text-sm text-muted">
           Foto lahan tampil sebagai thumbnail di form lapor tanaman, agar siswa mengenali area yang baru disiram
-          atau dibersihkan rumputnya.
+          atau dibersihkan rumputnya. Isi tanggal tanam + umur panen untuk menampilkan hitung mundur masa panen
+          (contoh umur: kangkung ±25 hari, bayam ±30, tomat ±70, cabai ±90, padi ±110).
         </p>
         <input ref={plotPhotoInput} type="file" accept="image/*" className="hidden" onChange={onPlotPhoto} />
         <ul className="mt-3 space-y-2">
           {plots.map((p) => (
-            <li key={p.id} className="flex items-center gap-3 rounded-xl bg-cream px-3 py-3 text-sm">
+            <li key={p.id} className="rounded-xl bg-cream px-3 py-3 text-sm">
+              <div className="flex items-center gap-3">
               <span className="relative block h-14 w-[4.5rem] shrink-0 overflow-hidden rounded-lg">
                 <Image
                   src={p.thumbnail_url || "/images/thumb-tanaman.webp"}
@@ -273,6 +276,8 @@ export default function PengaturanPage() {
                   </Button>
                 </span>
               )}
+              </div>
+              <PlotHarvest plot={p} canManage={canManage} token={token} onSaved={load} />
             </li>
           ))}
           {!plots.length && <li className="text-sm text-muted">Belum ada lahan.</li>}
@@ -313,7 +318,7 @@ export default function PengaturanPage() {
           </div>
           <div className="flex justify-between">
             <dt className="text-muted">Jenis aktivitas</dt>
-            <dd className="font-semibold">Pakan · Siram · Bersih · Telur · Rumput · Hama</dd>
+            <dd className="font-semibold">Pakan · Siram · Bersih · Telur · Rumput · Hama · Pertumbuhan</dd>
           </div>
         </dl>
         <p className="mt-3 text-xs leading-relaxed text-muted">
@@ -324,5 +329,107 @@ export default function PengaturanPage() {
         </p>
       </Card>
     </AppShell>
+  );
+}
+
+/** Hitung mundur masa panen satu lahan + form atur tanggal tanam (admin). */
+function PlotHarvest({
+  plot,
+  canManage,
+  token,
+  onSaved,
+}: {
+  plot: FarmPlot;
+  canManage: boolean;
+  token: string | null;
+  onSaved: () => Promise<void> | void;
+}) {
+  const toast = useToast();
+  const info = harvestInfo(plot);
+  const [planted, setPlanted] = useState(plot.planted_at?.slice(0, 10) ?? "");
+  const [days, setDays] = useState(plot.harvest_days ? String(plot.harvest_days) : "");
+  const [busy, setBusy] = useState(false);
+
+  async function save() {
+    if (!token) return;
+    const harvestDays = days ? Number(days) : null;
+    if (planted && !harvestDays) {
+      toast("Isi juga umur panen (hari).", "err");
+      return;
+    }
+    setBusy(true);
+    try {
+      await updatePlot(token, plot.id, {
+        planted_at: planted || null,
+        harvest_days: planted ? harvestDays : null,
+      });
+      toast(planted ? "Jadwal panen disimpan." : "Jadwal panen dihapus.");
+      await onSaved();
+    } catch (e) {
+      toast(e instanceof Error ? e.message : "Gagal menyimpan jadwal panen.", "err");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="mt-3 border-t border-border/60 pt-3">
+      {info ? (
+        <div>
+          <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <Sprout className="size-4 shrink-0 text-forest" />
+            <span>
+              Tanam {fmtDateShort(plot.planted_at!)} · Panen {fmtDateShort(info.harvestDate)}
+            </span>
+            <span
+              className={`rounded-full px-2 py-0.5 text-xs font-bold ${
+                info.status === "growing"
+                  ? "bg-light text-forest"
+                  : info.status === "ready"
+                    ? "bg-forest text-white"
+                    : "bg-red-100 text-red-700"
+              }`}
+            >
+              {info.label}
+            </span>
+          </p>
+          <div className="mt-2 h-2 overflow-hidden rounded-full bg-border/60">
+            <div
+              className={`h-full rounded-full ${info.status === "overdue" ? "bg-red-500" : "bg-forest"}`}
+              style={{ width: `${Math.round(info.progress * 100)}%` }}
+            />
+          </div>
+        </div>
+      ) : (
+        <p className="flex items-center gap-2 text-muted">
+          <Sprout className="size-4 shrink-0" />
+          Belum ada jadwal panen untuk lahan ini.
+        </p>
+      )}
+      {canManage && (
+        <div className="mt-2.5 flex flex-wrap items-end gap-2">
+          <label className="block">
+            <span className="mb-1 block text-xs font-semibold text-muted">Tanggal Tanam</span>
+            <Input type="date" value={planted} onChange={(e) => setPlanted(e.target.value)} className="w-40" />
+          </label>
+          <label className="block">
+            <span className="mb-1 block text-xs font-semibold text-muted">Umur Panen (hari)</span>
+            <Input
+              type="number"
+              min="1"
+              max="730"
+              inputMode="numeric"
+              value={days}
+              onChange={(e) => setDays(e.target.value)}
+              placeholder="cth: 30"
+              className="w-28"
+            />
+          </label>
+          <Button size="sm" variant="secondary" disabled={busy} onClick={save}>
+            {busy ? "Menyimpan…" : "Simpan Panen"}
+          </Button>
+        </div>
+      )}
+    </div>
   );
 }

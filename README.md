@@ -203,6 +203,19 @@ dari v2.x agar halaman tidak perlu ditulis ulang.
 - **Langkah lanjut (belum ada):** Web Push (VAPID + service worker) — perlu
   kunci VAPID dan penyimpanan subscription per pengguna.
 
+### Hitung mundur masa panen (v3.13, migrasi 0011)
+
+- Tiap lahan bisa diisi **tanggal tanam + umur panen (hari)** oleh admin di
+  Pengaturan → Lahan. Aplikasi menghitung tanggal panen dan menampilkan
+  **hitung mundur** ("Panen 23 hari lagi" / "Siap panen hari ini!" /
+  "Lewat masa panen 3 hari") + bilah progres masa tanam.
+- Tampil di tiga tempat: kartu **Jadwal Panen** di dashboard (semua peran,
+  terdekat dulu, maks. 5 lahan), tiap lahan di Pengaturan, dan lencana
+  kecil pada kartu thumbnail lahan di form lapor tanaman.
+- **Migrasi 0011** (`0011_harvest_countdown.sql`): kolom
+  `farm_plots.planted_at` + `harvest_days`. Tanpa migrasi, fitur panen
+  tidak tampil dan menyimpan jadwal panen gagal dengan pesan jelas.
+
 ### Thumbnail lahan + ukur pertumbuhan tanaman (v3.12, migrasi 0010)
 
 - **Thumbnail lahan**: tiap lahan/sawah bisa diberi foto (admin/super admin

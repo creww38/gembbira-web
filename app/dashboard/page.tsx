@@ -4,18 +4,19 @@ import Image from "next/image";
 import Link from "next/link";
 import {
   Bell, Brush, Bug, CalendarDays, Camera, CheckCircle2, ClipboardCheck, Clock, Coins, Droplets,
-  Egg, FileText, Gift, History, Leaf, Medal, Ruler, Settings, Trophy, Users, UtensilsCrossed,
+  Egg, FileText, Gift, History, Leaf, Medal, Ruler, Settings, Sprout, Trophy, Users, UtensilsCrossed,
 } from "lucide-react";
 import { AppShell, useCurrentUser } from "@/components/app-shell";
 import { Button, Card, EmptyState } from "@/components/ui";
 import { PhotoStrip, ReportList } from "@/components/report-list";
 import { WeeklyChart } from "@/components/weekly-chart";
 import { useAuth } from "@/lib/auth";
-import { getDashboardStats, listPhotos, listReports, listSchedules, type DashboardStats } from "@/lib/api";
+import { getDashboardStats, listPhotos, listPlots, listReports, listSchedules, type DashboardStats } from "@/lib/api";
+import { fmtDateShort, harvestInfo } from "@/lib/harvest";
 import { computePoints, memberTier, POINTS_APPROVED } from "@/lib/points";
 import { jakartaWeekdayISO } from "@/lib/time";
 import { fmtTime, todayISO } from "@/lib/utils";
-import { ACTIVITY_LABEL, ACTIVITY_TYPES, type ActivityReport, type ActivitySchedule, type ActivityType } from "@/lib/types";
+import { ACTIVITY_LABEL, ACTIVITY_TYPES, type ActivityReport, type ActivitySchedule, type ActivityType, type FarmPlot } from "@/lib/types";
 import type { PhotoWithReport } from "@/lib/api";
 
 const MENU = [
@@ -64,6 +65,7 @@ export default function DashboardPage() {
   const [schedules, setSchedules] = useState<ActivitySchedule[]>([]);
   const [photos, setPhotos] = useState<PhotoWithReport[]>([]);
   const [pointsReports, setPointsReports] = useState<ActivityReport[]>([]);
+  const [plots, setPlots] = useState<FarmPlot[]>([]);
   const [showHowToEarn, setShowHowToEarn] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -76,13 +78,14 @@ export default function DashboardPage() {
     let alive = true;
     (async () => {
       try {
-        const [s, r, sc, ph, pr] = await Promise.all([
+        const [s, r, sc, ph, pr, pl] = await Promise.all([
           getDashboardStats(token),
           listReports(token, { limit: 5, ...(isPetugas && user ? { user_id: user.id } : {}) }),
           listSchedules(token),
           listPhotos(token, { limit: 6 }),
           // Poin: laporan sendiri (petugas) atau semua laporan (admin).
           listReports(token, { limit: 500, ...(isPetugas && user ? { user_id: user.id } : {}) }),
+          listPlots(token).catch(() => [] as FarmPlot[]),
         ]);
         if (!alive) return;
         setStats(s);
@@ -90,6 +93,7 @@ export default function DashboardPage() {
         setSchedules(sc);
         setPhotos(ph);
         setPointsReports(pr);
+        setPlots(pl);
       } catch (e) {
         if (alive) setError(e instanceof Error ? e.message : "Gagal memuat dashboard.");
       } finally {
@@ -127,6 +131,12 @@ export default function DashboardPage() {
         : "Optimal";
   const points = computePoints(pointsReports);
   const tier = memberTier(points);
+  // Jadwal panen: lahan yang sudah diisi tanggal tanam, terdekat dulu.
+  const harvestPlots = plots
+    .map((p) => ({ plot: p, info: harvestInfo(p, today) }))
+    .filter((x): x is { plot: FarmPlot; info: NonNullable<ReturnType<typeof harvestInfo>> } => x.info !== null)
+    .sort((a, b) => a.info.daysLeft - b.info.daysLeft)
+    .slice(0, 5);
   const firstName = user?.full_name?.split(" ")[0] ?? "";
   const todayLabel = new Date().toLocaleDateString("id-ID", {
     weekday: "long",
@@ -306,6 +316,59 @@ export default function DashboardPage() {
             </div>
           ) : (
             <EmptyState title="Tidak ada tugas hari ini" desc="Belum ada jadwal aktif untuk hari ini." />
+          )}
+
+          {/* Jadwal panen (hitung mundur masa panen per lahan) */}
+          {harvestPlots.length > 0 && (
+            <Card className="mt-5 p-5">
+              <h2 className="flex items-center gap-2 font-bold">
+                <Sprout className="size-5 text-forest" /> Jadwal Panen
+              </h2>
+              <ul className="mt-3 space-y-3">
+                {harvestPlots.map(({ plot, info }) => (
+                  <li key={plot.id} className="flex items-center gap-3">
+                    <span className="relative block h-12 w-16 shrink-0 overflow-hidden rounded-xl">
+                      <Image
+                        src={plot.thumbnail_url || "/images/thumb-tanaman.webp"}
+                        alt={`Foto ${plot.name}`}
+                        fill
+                        sizes="64px"
+                        className="object-cover"
+                        unoptimized={Boolean(plot.thumbnail_url)}
+                      />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="flex items-center justify-between gap-2">
+                        <strong className="truncate text-sm">
+                          {plot.name}
+                          {plot.plant_type ? <span className="font-normal text-muted"> · {plot.plant_type}</span> : null}
+                        </strong>
+                        <span
+                          className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold ${
+                            info.status === "growing"
+                              ? "bg-light text-forest"
+                              : info.status === "ready"
+                                ? "bg-forest text-white"
+                                : "bg-red-100 text-red-700"
+                          }`}
+                        >
+                          {info.label}
+                        </span>
+                      </span>
+                      <span className="mt-1.5 block h-2 overflow-hidden rounded-full bg-border/60">
+                        <span
+                          className={`block h-full rounded-full ${info.status === "overdue" ? "bg-red-500" : "bg-forest"}`}
+                          style={{ width: `${Math.round(info.progress * 100)}%` }}
+                        />
+                      </span>
+                      <span className="mt-1 block text-xs text-muted">
+                        Tanam {fmtDateShort(plot.planted_at!)} · Panen {fmtDateShort(info.harvestDate)}
+                      </span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </Card>
           )}
 
           <div className="mt-5 grid grid-cols-2 gap-3">

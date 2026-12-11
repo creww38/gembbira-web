@@ -2,12 +2,13 @@
 import { useEffect, useState } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { Check } from "lucide-react";
+import { Check, Sprout } from "lucide-react";
 import { Button, Field, Input, Select, Textarea } from "./ui";
 import { PhotoUploader, type PendingPhoto } from "./photo-uploader";
 import { useToast } from "./toast";
 import { reportSchema } from "@/lib/validations";
 import { createReport, lastGrowthMeasurement, listCoops, listPlots, uploadPhoto } from "@/lib/api";
+import { harvestInfo } from "@/lib/harvest";
 import { useAuth } from "@/lib/auth";
 import { ACTIVITY_META, isChickenTask, type ActivityType } from "@/lib/types";
 
@@ -16,7 +17,9 @@ export function ReportForm({ type, initialReportId }: { type: ActivityType; init
   const toast = useToast();
   const router = useRouter();
   const meta = ACTIVITY_META[type];
-  const [targets, setTargets] = useState<{ id: string; name: string; plant?: string; thumbnail?: string | null }[]>([]);
+  const [targets, setTargets] = useState<
+    { id: string; name: string; plant?: string; thumbnail?: string | null; planted_at?: string | null; harvest_days?: number | null }[]
+  >([]);
   const [lastGrowth, setLastGrowth] = useState<{ quantity: number; performed_at: string } | null>(null);
   const [targetsLoading, setTargetsLoading] = useState(true);
   const [targetId, setTargetId] = useState("");
@@ -50,7 +53,16 @@ export function ReportForm({ type, initialReportId }: { type: ActivityType; init
         } else {
           const list = await listPlots(token);
           if (!alive) return;
-          setTargets(list.map((t) => ({ id: t.id, name: t.name, plant: t.plant_type, thumbnail: t.thumbnail_url ?? null })));
+          setTargets(
+            list.map((t) => ({
+              id: t.id,
+              name: t.name,
+              plant: t.plant_type,
+              thumbnail: t.thumbnail_url ?? null,
+              planted_at: t.planted_at ?? null,
+              harvest_days: t.harvest_days ?? null,
+            })),
+          );
         }
       } catch (e) {
         toast(e instanceof Error ? e.message : "Gagal memuat daftar target.", "err");
@@ -203,6 +215,24 @@ export function ReportForm({ type, initialReportId }: { type: ActivityType; init
                     <span className="block px-3 py-2">
                       <span className="block truncate text-sm font-bold text-ink">{t.name}</span>
                       {t.plant && <span className="block truncate text-xs text-muted">{t.plant}</span>}
+                      {(() => {
+                        const info = harvestInfo(t);
+                        if (!info) return null;
+                        return (
+                          <span
+                            className={`mt-1 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold ${
+                              info.status === "growing"
+                                ? "bg-light text-forest"
+                                : info.status === "ready"
+                                  ? "bg-forest text-white"
+                                  : "bg-red-100 text-red-700"
+                            }`}
+                          >
+                            <Sprout className="size-3" />
+                            {info.label}
+                          </span>
+                        );
+                      })()}
                     </span>
                   </button>
                 );
