@@ -232,9 +232,9 @@ export default function Landing() {
             </p>
             <div className="mt-8 grid gap-4 sm:grid-cols-3">
               {[
-                { src: "/images/thumb-ayam.webp", alt: "Ilustrasi kandang ayam", label: "Kandang ayam" },
-                { src: "/images/thumb-tanaman.webp", alt: "Ilustrasi rumah kaca dan tanaman", label: "Lahan tanaman" },
-                { src: "/images/banner-farm.webp", alt: "Ilustrasi lumbung dan ladang", label: "Lingkungan sekolah" },
+                { src: "/images/foto-kandang.webp", alt: "Foto kandang ayam sekolah", label: "Kandang ayam" },
+                { src: "/images/foto-lahan.webp", alt: "Foto lahan bedengan sekolah", label: "Lahan tanaman" },
+                { src: "/images/foto-sekolah.webp", alt: "Foto gedung sekolah", label: "Lingkungan sekolah" },
               ].map((g) => (
                 <figure key={g.label} className="overflow-hidden rounded-3xl border border-border bg-cream">
                   <Image src={g.src} alt={g.alt} width={800} height={533} className="aspect-[3/2] w-full object-cover" />

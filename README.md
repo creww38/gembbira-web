@@ -203,6 +203,14 @@ dari v2.x agar halaman tidak perlu ditulis ulang.
 - **Langkah lanjut (belum ada):** Web Push (VAPID + service worker) — perlu
   kunci VAPID dan penyimpanan subscription per pengguna.
 
+### Galeri halaman depan pakai foto asli (v3.15, tanpa migrasi)
+
+- Galeri Dokumentasi Foto di halaman depan kini memakai **foto asli**
+  sekolah (kandang ayam, lahan bedengan, gedung sekolah —
+  `public/images/foto-kandang.webp`, `foto-lahan.webp`, `foto-sekolah.webp`,
+  dipotong 3:2) menggantikan ilustrasi. Ilustrasi lama tetap dipakai di
+  dalam aplikasi (hero, banner dashboard, thumbnail tugas).
+
 ### Pop-up persetujuan laporan (v3.14, tanpa migrasi)
 
 - Halaman Verifikasi (admin & super admin): daftar laporan menunggu kini
