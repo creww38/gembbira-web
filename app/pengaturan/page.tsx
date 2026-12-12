@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import {
   BadgeCheck, CalendarCheck, CalendarRange, Camera, Crown, Flag, Flame,
-  Sparkles, Sprout, Trophy,
+  Images, Sparkles, Sprout, Trophy,
 } from "lucide-react";
 import { AppShell, useCurrentUser } from "@/components/app-shell";
 import { FotoProfilCard, TemaCard } from "@/components/profile-custom";
@@ -49,6 +49,7 @@ export default function PengaturanPage() {
   const [plotPlant, setPlotPlant] = useState("");
   const [earned, setEarned] = useState<Map<string, string>>(new Map());
   const plotPhotoInput = useRef<HTMLInputElement>(null);
+  const plotCameraInput = useRef<HTMLInputElement>(null);
   const [photoPlotId, setPhotoPlotId] = useState<string | null>(null);
   const [photoBusy, setPhotoBusy] = useState(false);
 
@@ -228,7 +229,9 @@ export default function PengaturanPage() {
           atau dibersihkan rumputnya. Isi tanggal tanam + umur panen untuk menampilkan hitung mundur masa panen
           (contoh umur: kangkung ±25 hari, bayam ±30, tomat ±70, cabai ±90, padi ±110).
         </p>
+        {/* Galeri: foto tersimpan. Kamera: foto lahan langsung. */}
         <input ref={plotPhotoInput} type="file" accept="image/*" className="hidden" onChange={onPlotPhoto} />
+        <input ref={plotCameraInput} type="file" accept="image/*" capture="environment" className="hidden" onChange={onPlotPhoto} />
         <ul className="mt-3 space-y-2">
           {plots.map((p) => (
             <li key={p.id} className="rounded-xl bg-cream px-3 py-3 text-sm">
@@ -251,17 +254,30 @@ export default function PengaturanPage() {
               </span>
               {canManage && (
                 <span className="flex shrink-0 flex-col gap-1.5">
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    disabled={photoBusy}
-                    onClick={() => {
-                      setPhotoPlotId(p.id);
-                      plotPhotoInput.current?.click();
-                    }}
-                  >
-                    {p.thumbnail_url ? "Ganti Foto" : "Tambah Foto"}
-                  </Button>
+                  <span className="flex gap-1.5">
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      disabled={photoBusy}
+                      onClick={() => {
+                        setPhotoPlotId(p.id);
+                        plotCameraInput.current?.click();
+                      }}
+                    >
+                      <Camera className="size-3.5" /> Kamera
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      disabled={photoBusy}
+                      onClick={() => {
+                        setPhotoPlotId(p.id);
+                        plotPhotoInput.current?.click();
+                      }}
+                    >
+                      <Images className="size-3.5" /> Galeri
+                    </Button>
+                  </span>
                   <Button
                     size="sm"
                     variant="danger"

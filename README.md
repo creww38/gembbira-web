@@ -203,6 +203,14 @@ dari v2.x agar halaman tidak perlu ditulis ulang.
 - **Langkah lanjut (belum ada):** Web Push (VAPID + service worker) — perlu
   kunci VAPID dan penyimpanan subscription per pengguna.
 
+### Opsi kamera / galeri saat unggah foto (v3.17, tanpa migrasi)
+
+- Semua unggah foto kini punya **dua tombol eksplisit**: **Ambil Foto**
+  (langsung membuka kamera) dan **Dari Galeri** (memilih foto tersimpan):
+  foto bukti laporan, foto profil, dan foto lahan di Pengaturan.
+- Menggantikan perilaku lama satu tombol `capture="environment"` yang di
+  sebagian HP langsung membuka kamera tanpa pilihan.
+
 ### Helai daun pada pengukuran pertumbuhan (v3.16, migrasi 0012)
 
 - Laporan Ukur Pertumbuhan kini mencatat **dua detail**: tinggi tanaman

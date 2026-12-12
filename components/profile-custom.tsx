@@ -6,7 +6,7 @@
 "use client";
 import { useRef, useState } from "react";
 import Image from "next/image";
-import { Trash2 } from "lucide-react";
+import { Camera, Images, Trash2 } from "lucide-react";
 import { Button, Card } from "@/components/ui";
 import { useToast } from "@/components/toast";
 import { useAuth, useCurrentUser } from "@/lib/auth";
@@ -22,6 +22,7 @@ export function FotoProfilCard() {
   const toast = useToast();
   const [busy, setBusy] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  const cameraRef = useRef<HTMLInputElement>(null);
 
   async function changeAvatar(file: File | undefined) {
     if (!token || !file) return;
@@ -81,6 +82,7 @@ export function FotoProfilCard() {
           <p className="mt-1 text-xs text-muted">Foto tampil di header, profil, dan verifikasi laporan.</p>
         </div>
       </div>
+      {/* Galeri: foto tersimpan. Kamera: foto langsung. */}
       <input
         ref={inputRef}
         type="file"
@@ -91,9 +93,23 @@ export function FotoProfilCard() {
           e.target.value = "";
         }}
       />
-      <div className="mt-4 flex gap-2">
+      <input
+        ref={cameraRef}
+        type="file"
+        accept="image/*"
+        capture="user"
+        className="hidden"
+        onChange={(e) => {
+          void changeAvatar(e.target.files?.[0]);
+          e.target.value = "";
+        }}
+      />
+      <div className="mt-4 flex flex-wrap gap-2">
         <Button type="button" disabled={busy} onClick={() => inputRef.current?.click()}>
-          {busy ? "Mengunggah…" : user?.avatar_url ? "Ganti Foto" : "Pilih Foto"}
+          <Images className="size-4" /> {busy ? "Mengunggah…" : user?.avatar_url ? "Ganti dari Galeri" : "Dari Galeri"}
+        </Button>
+        <Button type="button" variant="secondary" disabled={busy} onClick={() => cameraRef.current?.click()}>
+          <Camera className="size-4" /> Ambil Foto
         </Button>
         {user?.avatar_url && (
           <Button type="button" variant="danger" disabled={busy} onClick={() => void clearAvatar()}>

@@ -1,7 +1,7 @@
 "use client";
 import { useRef, useState } from "react";
 import Image from "next/image";
-import { Camera, ImagePlus, Trash2 } from "lucide-react";
+import { Camera, Images, ImagePlus, Trash2 } from "lucide-react";
 import { compressImage, readExifTakenAt } from "@/lib/image";
 import { MAX_PHOTOS, validatePhotoFile } from "@/lib/validations";
 import { useToast } from "./toast";
@@ -9,7 +9,8 @@ import { useToast } from "./toast";
 export interface PendingPhoto { id: string; file: File; preview: string; takenAt: string | null; }
 export function PhotoUploader({ photos, onChange }: { photos: PendingPhoto[]; onChange: (p: PendingPhoto[]) => void }) {
   const toast = useToast();
-  const inputRef = useRef<HTMLInputElement>(null);
+  const cameraRef = useRef<HTMLInputElement>(null);
+  const galleryRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   async function handleFiles(list: FileList | null) {
     if (!list) return;
@@ -24,16 +25,31 @@ export function PhotoUploader({ photos, onChange }: { photos: PendingPhoto[]; on
     }
     onChange(next); setBusy(false);
   }
+  const btnClass =
+    "flex min-h-16 w-full flex-col items-center justify-center gap-1 rounded-2xl border-2 border-dashed px-3 py-4 transition-colors active:scale-[0.99] disabled:opacity-60";
   return (
     <div>
-      <input ref={inputRef} type="file" accept="image/*" capture="environment" multiple className="hidden"
+      {/* Kamera: langsung membuka kamera belakang HP. */}
+      <input ref={cameraRef} type="file" accept="image/*" capture="environment" multiple className="hidden"
         onChange={(e) => { void handleFiles(e.target.files); e.target.value = ""; }} />
-      <button type="button" onClick={() => inputRef.current?.click()} disabled={busy}
-        className="flex min-h-16 w-full flex-col items-center justify-center gap-1 rounded-2xl border-2 border-dashed border-primary/50 bg-light/60 px-4 py-4 text-forest transition-colors hover:bg-light active:scale-[0.99] disabled:opacity-60">
-        <Camera className="size-7" />
-        <span className="text-base font-bold">{busy ? "Memproses foto…" : photos.length ? "Tambah foto lagi" : "Ambil / Pilih Foto Bukti"}</span>
-        <span className="text-xs text-muted">Kamera HP atau galeri · maks {MAX_PHOTOS} foto, maks 10 MB/foto · dikompres otomatis maks 1600px</span>
-      </button>
+      {/* Galeri: memilih foto yang sudah tersimpan di HP. */}
+      <input ref={galleryRef} type="file" accept="image/*" multiple className="hidden"
+        onChange={(e) => { void handleFiles(e.target.files); e.target.value = ""; }} />
+      <div className="grid grid-cols-2 gap-3">
+        <button type="button" onClick={() => cameraRef.current?.click()} disabled={busy}
+          className={`${btnClass} border-primary/50 bg-light/60 text-forest hover:bg-light`}>
+          <Camera className="size-7" />
+          <span className="text-base font-bold">{busy ? "Memproses…" : photos.length ? "Tambah dari Kamera" : "Ambil Foto"}</span>
+          <span className="text-xs text-muted">Kamera HP</span>
+        </button>
+        <button type="button" onClick={() => galleryRef.current?.click()} disabled={busy}
+          className={`${btnClass} border-border bg-cream text-ink hover:bg-light/60`}>
+          <Images className="size-7 text-forest" />
+          <span className="text-base font-bold">{busy ? "Memproses…" : photos.length ? "Tambah dari Galeri" : "Dari Galeri"}</span>
+          <span className="text-xs text-muted">Foto tersimpan</span>
+        </button>
+      </div>
+      <p className="mt-2 text-xs text-muted">Maks {MAX_PHOTOS} foto, maks 10 MB/foto · dikompres otomatis maks 1600px.</p>
       {photos.length > 0 && (
         <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
           {photos.map((p) => (
