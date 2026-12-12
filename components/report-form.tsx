@@ -20,7 +20,8 @@ export function ReportForm({ type, initialReportId }: { type: ActivityType; init
   const [targets, setTargets] = useState<
     { id: string; name: string; plant?: string; thumbnail?: string | null; planted_at?: string | null; harvest_days?: number | null }[]
   >([]);
-  const [lastGrowth, setLastGrowth] = useState<{ quantity: number; performed_at: string } | null>(null);
+  const [lastGrowth, setLastGrowth] = useState<{ quantity: number; leaf_count: number | null; performed_at: string } | null>(null);
+  const [leafCount, setLeafCount] = useState("");
   const [targetsLoading, setTargetsLoading] = useState(true);
   const [targetId, setTargetId] = useState("");
   const [quantity, setQuantity] = useState("");
@@ -111,6 +112,7 @@ export function ReportForm({ type, initialReportId }: { type: ActivityType; init
       target_id: targetId,
       quantity: needsQuantity && quantity ? Number(quantity) : null,
       unit: needsQuantity ? unit : "",
+      leaf_count: type === "growth_measurement" && leafCount !== "" ? Number(leafCount) : null,
       feed_type: isFeeding ? extra : undefined,
       plant_type: isPlantTask ? plantOf(targetId) : undefined,
       notes,
@@ -129,6 +131,7 @@ export function ReportForm({ type, initialReportId }: { type: ActivityType; init
         target_id: targetId,
         quantity: needsQuantity && quantity ? Number(quantity) : null,
         unit: needsQuantity ? unit : "",
+        leaf_count: type === "growth_measurement" && leafCount !== "" ? Number(leafCount) : null,
         feed_type: isFeeding ? extra || undefined : undefined,
         plant_type: isPlantTask ? plantOf(targetId) || undefined : undefined,
         notes,
@@ -271,7 +274,13 @@ export function ReportForm({ type, initialReportId }: { type: ActivityType; init
       )}
       {type === "growth_measurement" && lastGrowth && (
         <p className="rounded-xl bg-light px-4 py-3 text-sm text-ink">
-          Pengukuran terakhir lahan ini: <strong>{lastGrowth.quantity} cm</strong> ·{" "}
+          Pengukuran terakhir lahan ini: <strong>{lastGrowth.quantity} cm</strong>
+          {lastGrowth.leaf_count != null && (
+            <>
+              {" "}· <strong>{lastGrowth.leaf_count} helai daun</strong>
+            </>
+          )}{" "}
+          ·{" "}
           {new Date(lastGrowth.performed_at).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" })}
         </p>
       )}
@@ -301,6 +310,25 @@ export function ReportForm({ type, initialReportId }: { type: ActivityType; init
                 {meta.units[0]}
               </span>
             )}
+          </div>
+        </Field>
+      )}
+      {type === "growth_measurement" && (
+        <Field label="Jumlah Helai Daun" hint="Hitung daun yang sudah tumbuh/terbuka pada tanaman contoh.">
+          <div className="flex gap-2">
+            <Input
+              type="number"
+              min="0"
+              step="1"
+              inputMode="numeric"
+              value={leafCount}
+              onChange={(e) => setLeafCount(e.target.value)}
+              placeholder="12"
+              required
+            />
+            <span className="flex w-28 shrink-0 items-center justify-center rounded-xl border border-border bg-cream text-sm font-semibold">
+              helai
+            </span>
           </div>
         </Field>
       )}

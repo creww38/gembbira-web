@@ -11,6 +11,7 @@ export const reportSchema = z
     target_id: z.string().min(1, "Pilih kandang / lahan."),
     quantity: z.number().positive("Jumlah harus lebih dari 0.").nullable(),
     unit: z.string(),
+    leaf_count: z.number().int("Helai daun harus bilangan bulat.").min(0, "Helai daun tidak boleh negatif.").nullable().optional(),
     feed_type: z.string().optional(),
     plant_type: z.string().optional(),
     notes: z.string().max(500, "Catatan maksimal 500 karakter."),
@@ -23,6 +24,9 @@ export const reportSchema = z
     }
     if (v.quantity != null && v.activity_type !== "feeding" && v.activity_type !== "watering" && v.activity_type !== "egg_count" && v.activity_type !== "growth_measurement") {
       ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["quantity"], message: "Tugas ini tidak memakai jumlah." });
+    }
+    if (v.activity_type === "growth_measurement" && v.leaf_count == null) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["leaf_count"], message: "Isi jumlah helai daun yang sudah tumbuh." });
     }
   });
 export type ReportFormValues = z.infer<typeof reportSchema>;

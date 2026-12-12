@@ -21,7 +21,7 @@ export default function PertumbuhanPage() {
       .finally(() => setLoading(false));
   }, [token, user?.role, user?.id]);
   return (
-    <AppShell title="Ukur Pertumbuhan" subtitle="Catat tinggi tanaman dalam sentimeter (cm) dengan foto bukti. Minimal 1 foto per laporan.">
+    <AppShell title="Ukur Pertumbuhan" subtitle="Catat tinggi tanaman (cm) dan jumlah helai daun dengan foto bukti. Minimal 1 foto per laporan.">
       <Card className="p-5">
         <h2 className="mb-4 font-bold">Tambah Laporan Ukur Pertumbuhan</h2>
         <ReportForm type="growth_measurement" />

@@ -203,6 +203,18 @@ dari v2.x agar halaman tidak perlu ditulis ulang.
 - **Langkah lanjut (belum ada):** Web Push (VAPID + service worker) — perlu
   kunci VAPID dan penyimpanan subscription per pengguna.
 
+### Helai daun pada pengukuran pertumbuhan (v3.16, migrasi 0012)
+
+- Laporan Ukur Pertumbuhan kini mencatat **dua detail**: tinggi tanaman
+  (cm) **dan jumlah helai daun** yang sudah tumbuh (wajib diisi).
+- Detail tampil di: petunjuk pengukuran terakhir pada form, daftar laporan
+  (riwayat & halaman pertumbuhan: "45 cm · 12 helai daun"), pop-up
+  verifikasi (baris Tinggi tanaman + Helai daun), dan kolom **Helai Daun**
+  pada unduhan Excel.
+- **Migrasi 0012** (`0012_growth_leaf_count.sql`): kolom
+  `activity_reports.leaf_count`. Tanpa migrasi, laporan pertumbuhan gagal
+  dengan pesan jelas; daftar laporan lain tetap tampil normal.
+
 ### Galeri halaman depan pakai foto asli (v3.15, tanpa migrasi)
 
 - Galeri Dokumentasi Foto di halaman depan kini memakai **foto asli**

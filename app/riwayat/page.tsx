@@ -81,11 +81,12 @@ export default function RiwayatPage() {
         Target: r.target_name,
         Jumlah: r.quantity ?? "",
         Satuan: r.unit ?? "",
+        "Helai Daun": r.leaf_count ?? "",
         Status: STATUS_LABEL[r.status],
         Catatan: r.notes ?? "",
       }));
       const ws = XLSX.utils.json_to_sheet(rows);
-      ws["!cols"] = [{ wch: 18 }, { wch: 24 }, { wch: 18 }, { wch: 20 }, { wch: 8 }, { wch: 8 }, { wch: 20 }, { wch: 40 }];
+      ws["!cols"] = [{ wch: 18 }, { wch: 24 }, { wch: 18 }, { wch: 20 }, { wch: 8 }, { wch: 8 }, { wch: 11 }, { wch: 20 }, { wch: 40 }];
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, "Laporan");
       XLSX.writeFile(wb, `laporan-gembbira-${todayISO()}.xlsx`);

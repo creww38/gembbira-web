@@ -226,6 +226,7 @@ type ReportRow = {
   user_id: string;
   quantity: number | null;
   unit: string;
+  leaf_count?: number | null;
   feed_type?: string | null;
   plant_type?: string | null;
   notes: string;
@@ -253,6 +254,7 @@ async function mapReport(
     user_name: maps.profiles.get(row.user_id)?.full_name ?? "",
     quantity: row.quantity,
     unit: row.unit,
+    leaf_count: row.leaf_count ?? null,
     feed_type: row.feed_type ?? "",
     plant_type: row.plant_type ?? "",
     notes: row.notes,
@@ -679,6 +681,8 @@ export async function getDashboardStats(_token: string | null): Promise<Dashboar
 // --- Laporan ---
 const REPORT_COLS =
   "id, schedule_id, activity_type, target_id, user_id, quantity, unit, feed_type, plant_type, notes, performed_at, submitted_at, status, created_at, resubmission_of";
+/** Sama + leaf_count (migrasi 0012); dipakai dengan fallback ke REPORT_COLS. */
+const REPORT_COLS_LEAF = `${REPORT_COLS}, leaf_count`;
 
 function parseLimit(n: number | undefined, def = 100): number {
   if (!Number.isFinite(n) || (n ?? 0) <= 0) return def;
@@ -690,20 +694,27 @@ export async function listReports(
   params?: { type?: string; status?: string; user_id?: string; user_ids?: string[]; from?: string; to?: string; limit?: number },
 ): Promise<ActivityReport[]> {
   const sb = sbOrThrow();
-  let query = sb
-    .from("activity_reports")
-    .select(REPORT_COLS)
-    .order("submitted_at", { ascending: false })
-    .limit(parseLimit(params?.limit));
-  if (params?.type) query = query.eq("activity_type", params.type);
-  if (params?.status) query = query.eq("status", params.status);
-  if (params?.from) query = query.gte("submitted_at", params.from);
-  if (params?.to) query = query.lte("submitted_at", params.to);
-  if (params?.user_id) query = query.eq("user_id", params.user_id);
-  if (params?.user_ids?.length) query = query.in("user_id", params.user_ids);
-  const { data, error } = await query;
+  const build = (cols: string) => {
+    let query = sb
+      .from("activity_reports")
+      .select(cols)
+      .order("submitted_at", { ascending: false })
+      .limit(parseLimit(params?.limit));
+    if (params?.type) query = query.eq("activity_type", params.type);
+    if (params?.status) query = query.eq("status", params.status);
+    if (params?.from) query = query.gte("submitted_at", params.from);
+    if (params?.to) query = query.lte("submitted_at", params.to);
+    if (params?.user_id) query = query.eq("user_id", params.user_id);
+    if (params?.user_ids?.length) query = query.in("user_id", params.user_ids);
+    return query;
+  };
+  let { data, error } = await build(REPORT_COLS_LEAF);
+  if (error && /leaf_count/i.test(error.message)) {
+    // Migrasi 0012 belum jalan — daftar laporan tetap tampil tanpa helai daun.
+    ({ data, error } = await build(REPORT_COLS));
+  }
   if (error) throw toApiError(error, "Gagal memuat laporan");
-  const rows = (data ?? []) as ReportRow[];
+  const rows = (data ?? []) as unknown as ReportRow[];
   const maps = await loadMaps(sb);
   const photos = await photosForReports(
     sb,
@@ -717,6 +728,7 @@ function validateReportBody(body: {
   target_id: string;
   quantity?: number | null;
   unit: string;
+  leaf_count?: number | null;
   notes?: string;
   performed_at: string;
 }): void {
@@ -739,6 +751,12 @@ function validateReportBody(body: {
   if (body.quantity != null && !(body.quantity > 0)) {
     throw new ApiError(400, "Jumlah harus lebih dari 0");
   }
+  if (body.activity_type === "growth_measurement" && body.leaf_count == null) {
+    throw new ApiError(400, "Isi jumlah helai daun yang sudah tumbuh");
+  }
+  if (body.leaf_count != null && (!Number.isInteger(body.leaf_count) || body.leaf_count < 0)) {
+    throw new ApiError(400, "Helai daun harus bilangan bulat 0 atau lebih");
+  }
   if ((body.unit ?? "").length > 50) throw new ApiError(400, "Satuan maksimal 50 karakter");
   if ((body.notes ?? "").length > 500) throw new ApiError(400, "Catatan maksimal 500 karakter");
   if (!body.performed_at || Number.isNaN(Date.parse(body.performed_at))) {
@@ -754,6 +772,7 @@ export async function createReport(
     schedule_id?: string | null;
     quantity?: number | null;
     unit: string;
+    leaf_count?: number | null;
     feed_type?: string;
     plant_type?: string;
     notes?: string;
@@ -800,6 +819,7 @@ export async function createReport(
       performed_at: body.performed_at,
       status: "pending_verification",
       resubmission_of: body.resubmission_of ?? null,
+      ...(body.leaf_count != null ? { leaf_count: body.leaf_count } : {}),
     })
     .select(REPORT_COLS)
     .single();
@@ -808,11 +828,15 @@ export async function createReport(
     if (error && /invalid input value for enum|growth_measurement/i.test(error.message)) {
       throw new ApiError(400, "Jenis tugas ini butuh migrasi 0010 — minta admin menjalankan migrasi 0010 di Supabase SQL Editor.");
     }
+    if (error && /leaf_count/i.test(error.message)) {
+      throw new ApiError(400, "Helai daun butuh migrasi 0012 — minta admin menjalankan migrasi 0012 di Supabase SQL Editor.");
+    }
     throw toApiError(error, "Gagal membuat laporan");
   }
 
   const maps = await loadMaps(sb);
   const enriched = await mapReport(sb, data as ReportRow, maps, new Map());
+  if (body.leaf_count != null) enriched.leaf_count = body.leaf_count;
 
   await notifyAdmins(
     sb,
@@ -1473,24 +1497,29 @@ export async function uploadPlotThumbnail(_token: string | null, plotId: string,
   return url;
 }
 
-/** Pengukuran pertumbuhan terakhir untuk satu lahan (tinggi cm + tanggal). */
+/** Pengukuran pertumbuhan terakhir untuk satu lahan (tinggi cm, helai daun, tanggal). */
 export async function lastGrowthMeasurement(
   _token: string | null,
   plotId: string,
-): Promise<{ quantity: number; performed_at: string } | null> {
+): Promise<{ quantity: number; leaf_count: number | null; performed_at: string } | null> {
   const sb = sbOrThrow();
-  const { data, error } = await sb
-    .from("activity_reports")
-    .select("quantity, performed_at")
-    .eq("activity_type", "growth_measurement")
-    .eq("target_id", plotId)
-    .neq("status", "rejected")
-    .order("performed_at", { ascending: false })
-    .limit(1);
+  const build = (cols: string) =>
+    sb
+      .from("activity_reports")
+      .select(cols)
+      .eq("activity_type", "growth_measurement")
+      .eq("target_id", plotId)
+      .neq("status", "rejected")
+      .order("performed_at", { ascending: false })
+      .limit(1);
+  let { data, error } = await build("quantity, leaf_count, performed_at");
+  if (error && /leaf_count/i.test(error.message)) {
+    ({ data, error } = await build("quantity, performed_at"));
+  }
   if (error || !data?.length) return null;
-  const row = data[0] as { quantity: number | null; performed_at: string };
+  const row = data[0] as unknown as { quantity: number | null; leaf_count?: number | null; performed_at: string };
   if (row.quantity == null) return null;
-  return { quantity: row.quantity, performed_at: row.performed_at };
+  return { quantity: row.quantity, leaf_count: row.leaf_count ?? null, performed_at: row.performed_at };
 }
 
 export async function createPlot(

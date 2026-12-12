@@ -35,7 +35,11 @@ export function ReportList({ reports, showUser = true }: { reports: ActivityRepo
               </p>
               {showUser && <p className="text-sm text-muted">{r.user_name}</p>}
               <p className="mt-0.5 text-sm text-muted">
-                {r.quantity != null ? `${r.quantity} ${r.unit}` : "Tanpa jumlah"} · {fmtDateTime(r.performed_at)}
+                {r.quantity != null ? `${r.quantity} ${r.unit}` : "Tanpa jumlah"}
+                {r.activity_type === "growth_measurement" && r.leaf_count != null
+                  ? ` · ${r.leaf_count} helai daun`
+                  : ""}{" "}
+                · {fmtDateTime(r.performed_at)}
               </p>
             </div>
           </div>

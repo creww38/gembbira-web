@@ -29,6 +29,7 @@ export interface ActivityPhoto {
 export interface ActivityReport {
   id: string; schedule_id?: string | null; activity_type: ActivityType; target_id: string; target_name: string;
   user_id: string; user_name: string; quantity: number | null; unit: string;
+  leaf_count?: number | null;
   feed_type?: string; plant_type?: string; notes: string;
   performed_at: string; submitted_at: string; status: ReportStatus; created_at: string;
   photos: ActivityPhoto[]; resubmission_of?: string | null;
@@ -111,7 +112,7 @@ export const ACTIVITY_META: Record<ActivityType, ActivityMeta> = {
     label: "Ukur Pertumbuhan", target: "plot", targetLabel: "Area / Lahan",
     quantity: "required", quantityLabel: "Tinggi Tanaman",
     units: ["cm"], defaultUnit: "cm",
-    hint: "Mengukur tinggi tanaman (cm) untuk memantau pertumbuhannya, lengkap dengan foto bukti.",
+    hint: "Mengukur tinggi tanaman (cm) dan menghitung helai daun yang sudah tumbuh, lengkap dengan foto bukti.",
   },
 };
 

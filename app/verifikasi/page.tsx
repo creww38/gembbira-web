@@ -261,9 +261,17 @@ export default function VerifikasiPage() {
                 <dd className="text-right font-medium">{fmtDateTime(sel.performed_at)}</dd>
               </div>
               <div className="flex justify-between gap-4">
-                <dt className="text-muted">Jumlah</dt>
+                <dt className="text-muted">
+                  {sel.activity_type === "growth_measurement" ? "Tinggi tanaman" : "Jumlah"}
+                </dt>
                 <dd className="font-medium">{sel.quantity != null ? `${sel.quantity} ${sel.unit}` : "—"}</dd>
               </div>
+              {sel.activity_type === "growth_measurement" && (
+                <div className="flex justify-between gap-4">
+                  <dt className="text-muted">Helai daun</dt>
+                  <dd className="font-medium">{sel.leaf_count != null ? `${sel.leaf_count} helai` : "—"}</dd>
+                </div>
+              )}
               {sel.feed_type && (
                 <div className="flex justify-between gap-4">
                   <dt className="text-muted">Jenis pakan</dt>
