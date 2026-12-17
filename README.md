@@ -208,8 +208,9 @@ dari v2.x agar halaman tidak perlu ditulis ulang.
 - Pengaturan → Lahan: tiap lahan kini **2 baris ringkas** (foto kecil +
   nama + lencana panen; info tanam/panen + tombol Kamera/Galeri/Panen/
   Hapus). Editor tanggal tanam + umur panen terlipat di balik tombol
-  **Panen**. Form Tambah Lahan di paling bawah kartu dengan dua kolom
-  (Nama | Jenis Tanaman) — admin tidak perlu menggulir jauh.
+  **Panen**. Form Tambah Lahan di paling atas kartu dengan dua kolom
+  (Nama | Jenis Tanaman) — admin langsung bisa menambah lahan tanpa
+  menggulir melewati daftar lahan.
 - Form lapor tugas tanaman: pilihan lahan kembali ke **dropdown**
   "Nama Lahan — Jenis Tanaman" (grid thumbnail terasa sempit dan harus
   menggulir). Lencana hitung mundur panen lahan terpilih tetap tampil di

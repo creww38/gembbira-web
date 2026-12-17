@@ -232,7 +232,20 @@ export default function PengaturanPage() {
         {/* Galeri: foto tersimpan. Kamera: foto lahan langsung. */}
         <input ref={plotPhotoInput} type="file" accept="image/*" className="hidden" onChange={onPlotPhoto} />
         <input ref={plotCameraInput} type="file" accept="image/*" capture="environment" className="hidden" onChange={onPlotPhoto} />
-        <ul className="mt-3 space-y-2">
+        {canManage && (
+          <form className="mt-4 space-y-3" onSubmit={addPlot}>
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="Nama Lahan">
+                <Input value={plotName} onChange={(e) => setPlotName(e.target.value)} placeholder="cth: Kebun Tomat" />
+              </Field>
+              <Field label="Jenis Tanaman">
+                <Input value={plotPlant} onChange={(e) => setPlotPlant(e.target.value)} placeholder="cth: Tomat" />
+              </Field>
+            </div>
+            <Button type="submit" className="w-full">Tambah Lahan</Button>
+          </form>
+        )}
+        <ul className="mt-4 space-y-2 border-t border-border/60 pt-4">
           {plots.map((p) => (
             <PlotRow
               key={p.id}
@@ -255,19 +268,6 @@ export default function PengaturanPage() {
           ))}
           {!plots.length && <li className="text-sm text-muted">Belum ada lahan.</li>}
         </ul>
-        {canManage && (
-          <form className="mt-4 space-y-3 border-t border-border/60 pt-4" onSubmit={addPlot}>
-            <div className="grid grid-cols-2 gap-3">
-              <Field label="Nama Lahan">
-                <Input value={plotName} onChange={(e) => setPlotName(e.target.value)} placeholder="cth: Kebun Tomat" />
-              </Field>
-              <Field label="Jenis Tanaman">
-                <Input value={plotPlant} onChange={(e) => setPlotPlant(e.target.value)} placeholder="cth: Tomat" />
-              </Field>
-            </div>
-            <Button type="submit" className="w-full">Tambah Lahan</Button>
-          </form>
-        )}
       </Card>
 
       <Card className="p-5">
