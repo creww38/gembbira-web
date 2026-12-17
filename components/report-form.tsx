@@ -1,8 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
-import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { Check, Sprout } from "lucide-react";
+import { Sprout } from "lucide-react";
 import { Button, Field, Input, Select, Textarea } from "./ui";
 import { PhotoUploader, type PendingPhoto } from "./photo-uploader";
 import { useToast } from "./toast";
@@ -182,86 +181,41 @@ export function ReportForm({ type, initialReportId }: { type: ActivityType; init
 
   return (
     <form onSubmit={submit} className="space-y-4">
-      {isPlantTask ? (
-        <Field label={meta.targetLabel} hint="Ketuk foto lahan yang baru kamu kerjakan.">
+      <Field label={meta.targetLabel}>
+        <Select value={targetId} onChange={(e) => setTargetId(e.target.value)} disabled={targetsLoading}>
           {targetsLoading ? (
-            <p className="rounded-xl bg-cream px-4 py-3 text-sm text-muted">Memuat daftar lahan…</p>
+            <option>Memuat…</option>
           ) : targets.length ? (
-            <div className="grid grid-cols-2 gap-3">
-              {targets.map((t) => {
-                const selected = t.id === targetId;
-                return (
-                  <button
-                    key={t.id}
-                    type="button"
-                    onClick={() => setTargetId(t.id)}
-                    aria-pressed={selected}
-                    className={`overflow-hidden rounded-2xl border-2 bg-white text-left transition ${
-                      selected ? "border-primary shadow-md" : "border-border"
-                    }`}
-                  >
-                    <span className="relative block aspect-[4/3]">
-                      <Image
-                        src={t.thumbnail || "/images/thumb-tanaman.webp"}
-                        alt={`Foto ${t.name}`}
-                        fill
-                        sizes="(max-width: 480px) 50vw, 220px"
-                        className="object-cover"
-                        unoptimized={Boolean(t.thumbnail)}
-                      />
-                      {selected && (
-                        <span className="absolute right-2 top-2 flex size-6 items-center justify-center rounded-full bg-primary text-white shadow">
-                          <Check className="size-4" />
-                        </span>
-                      )}
-                    </span>
-                    <span className="block px-3 py-2">
-                      <span className="block truncate text-sm font-bold text-ink">{t.name}</span>
-                      {t.plant && <span className="block truncate text-xs text-muted">{t.plant}</span>}
-                      {(() => {
-                        const info = harvestInfo(t);
-                        if (!info) return null;
-                        return (
-                          <span
-                            className={`mt-1 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold ${
-                              info.status === "growing"
-                                ? "bg-light text-forest"
-                                : info.status === "ready"
-                                  ? "bg-forest text-white"
-                                  : "bg-red-100 text-red-700"
-                            }`}
-                          >
-                            <Sprout className="size-3" />
-                            {info.label}
-                          </span>
-                        );
-                      })()}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
+            targets.map((t) => (
+              <option key={t.id} value={t.id}>
+                {t.plant ? `${t.name} — ${t.plant}` : t.name}
+              </option>
+            ))
           ) : (
-            <p className="rounded-xl bg-cream px-4 py-3 text-sm text-muted">Belum ada lahan — hubungi admin.</p>
+            <option value="">Belum ada data — hubungi admin</option>
           )}
-        </Field>
-      ) : (
-        <Field label={meta.targetLabel}>
-          <Select value={targetId} onChange={(e) => setTargetId(e.target.value)} disabled={targetsLoading}>
-            {targetsLoading ? (
-              <option>Memuat…</option>
-            ) : targets.length ? (
-              targets.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.name}
-                </option>
-              ))
-            ) : (
-              <option value="">Belum ada data — hubungi admin</option>
-            )}
-          </Select>
-        </Field>
-      )}
+        </Select>
+        {isPlantTask &&
+          (() => {
+            const sel = targets.find((t) => t.id === targetId);
+            const info = sel ? harvestInfo(sel) : null;
+            if (!info) return null;
+            return (
+              <span
+                className={`mt-2 inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold ${
+                  info.status === "growing"
+                    ? "bg-light text-forest"
+                    : info.status === "ready"
+                      ? "bg-forest text-white"
+                      : "bg-red-100 text-red-700"
+                }`}
+              >
+                <Sprout className="size-3.5" />
+                {info.label}
+              </span>
+            );
+          })()}
+      </Field>
       {isFeeding && (
         <Field label="Jenis Pakan">
           <Input value={extra} onChange={(e) => setExtra(e.target.value)} placeholder="cth: Konsentrat Petelur" required />

@@ -203,6 +203,19 @@ dari v2.x agar halaman tidak perlu ditulis ulang.
 - **Langkah lanjut (belum ada):** Web Push (VAPID + service worker) — perlu
   kunci VAPID dan penyimpanan subscription per pengguna.
 
+### Lahan ringkas + pilih lahan dropdown (v3.18, tanpa migrasi)
+
+- Pengaturan → Lahan: tiap lahan kini **2 baris ringkas** (foto kecil +
+  nama + lencana panen; info tanam/panen + tombol Kamera/Galeri/Panen/
+  Hapus). Editor tanggal tanam + umur panen terlipat di balik tombol
+  **Panen**. Form Tambah Lahan di paling bawah kartu dengan dua kolom
+  (Nama | Jenis Tanaman) — admin tidak perlu menggulir jauh.
+- Form lapor tugas tanaman: pilihan lahan kembali ke **dropdown**
+  "Nama Lahan — Jenis Tanaman" (grid thumbnail terasa sempit dan harus
+  menggulir). Lencana hitung mundur panen lahan terpilih tetap tampil di
+  bawah dropdown. Foto lahan tetap dipakai di Pengaturan dan kartu
+  Jadwal Panen dashboard.
+
 ### Opsi kamera / galeri saat unggah foto (v3.17, tanpa migrasi)
 
 - Semua unggah foto kini punya **dua tombol eksplisit**: **Ambil Foto**

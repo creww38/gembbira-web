@@ -225,88 +225,47 @@ export default function PengaturanPage() {
       <Card className="mb-5 p-5">
         <h2 className="font-bold">Lahan / Area Tanam</h2>
         <p className="mt-1 text-sm text-muted">
-          Foto lahan tampil sebagai thumbnail di form lapor tanaman, agar siswa mengenali area yang baru disiram
-          atau dibersihkan rumputnya. Isi tanggal tanam + umur panen untuk menampilkan hitung mundur masa panen
-          (contoh umur: kangkung ±25 hari, bayam ±30, tomat ±70, cabai ±90, padi ±110).
+          Foto lahan tampil di sini dan di kartu Jadwal Panen dashboard. Isi tanggal tanam + umur panen (tombol
+          Panen) untuk menampilkan hitung mundur masa panen (contoh umur: kangkung ±25 hari, bayam ±30, tomat
+          ±70, cabai ±90, padi ±110).
         </p>
         {/* Galeri: foto tersimpan. Kamera: foto lahan langsung. */}
         <input ref={plotPhotoInput} type="file" accept="image/*" className="hidden" onChange={onPlotPhoto} />
         <input ref={plotCameraInput} type="file" accept="image/*" capture="environment" className="hidden" onChange={onPlotPhoto} />
         <ul className="mt-3 space-y-2">
           {plots.map((p) => (
-            <li key={p.id} className="rounded-xl bg-cream px-3 py-3 text-sm">
-              <div className="flex items-center gap-3">
-              <span className="relative block h-14 w-[4.5rem] shrink-0 overflow-hidden rounded-lg">
-                <Image
-                  src={p.thumbnail_url || "/images/thumb-tanaman.webp"}
-                  alt={`Foto ${p.name}`}
-                  fill
-                  sizes="72px"
-                  className="object-cover"
-                  unoptimized={Boolean(p.thumbnail_url)}
-                />
-              </span>
-              <span className="min-w-0 flex-1">
-                <strong className="block truncate">{p.name}</strong>
-                <span className="block truncate text-muted">
-                  {p.plant_type} · {p.description}
-                </span>
-              </span>
-              {canManage && (
-                <span className="flex shrink-0 flex-col gap-1.5">
-                  <span className="flex gap-1.5">
-                    <Button
-                      size="sm"
-                      variant="secondary"
-                      disabled={photoBusy}
-                      onClick={() => {
-                        setPhotoPlotId(p.id);
-                        plotCameraInput.current?.click();
-                      }}
-                    >
-                      <Camera className="size-3.5" /> Kamera
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="secondary"
-                      disabled={photoBusy}
-                      onClick={() => {
-                        setPhotoPlotId(p.id);
-                        plotPhotoInput.current?.click();
-                      }}
-                    >
-                      <Images className="size-3.5" /> Galeri
-                    </Button>
-                  </span>
-                  <Button
-                    size="sm"
-                    variant="danger"
-                    onClick={() => {
-                      if (!token || !confirm(`Hapus ${p.name}?`)) return;
-                      deletePlot(token, p.id)
-                        .then(() => load())
-                        .catch((e: unknown) => toast(e instanceof Error ? e.message : "Gagal menghapus.", "err"));
-                    }}
-                  >
-                    Hapus
-                  </Button>
-                </span>
-              )}
-              </div>
-              <PlotHarvest plot={p} canManage={canManage} token={token} onSaved={load} />
-            </li>
+            <PlotRow
+              key={p.id}
+              plot={p}
+              canManage={canManage}
+              token={token}
+              photoBusy={photoBusy}
+              onPhoto={(source) => {
+                setPhotoPlotId(p.id);
+                (source === "camera" ? plotCameraInput : plotPhotoInput).current?.click();
+              }}
+              onDelete={() => {
+                if (!token || !confirm(`Hapus ${p.name}?`)) return;
+                deletePlot(token, p.id)
+                  .then(() => load())
+                  .catch((e: unknown) => toast(e instanceof Error ? e.message : "Gagal menghapus.", "err"));
+              }}
+              onSaved={load}
+            />
           ))}
           {!plots.length && <li className="text-sm text-muted">Belum ada lahan.</li>}
         </ul>
         {canManage && (
-          <form className="mt-4 space-y-3" onSubmit={addPlot}>
-            <Field label="Nama Lahan">
-              <Input value={plotName} onChange={(e) => setPlotName(e.target.value)} placeholder="cth: Kebun Tomat" />
-            </Field>
-            <Field label="Jenis Tanaman">
-              <Input value={plotPlant} onChange={(e) => setPlotPlant(e.target.value)} placeholder="cth: Tomat" />
-            </Field>
-            <Button type="submit">Tambah Lahan</Button>
+          <form className="mt-4 space-y-3 border-t border-border/60 pt-4" onSubmit={addPlot}>
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="Nama Lahan">
+                <Input value={plotName} onChange={(e) => setPlotName(e.target.value)} placeholder="cth: Kebun Tomat" />
+              </Field>
+              <Field label="Jenis Tanaman">
+                <Input value={plotPlant} onChange={(e) => setPlotPlant(e.target.value)} placeholder="cth: Tomat" />
+              </Field>
+            </div>
+            <Button type="submit" className="w-full">Tambah Lahan</Button>
           </form>
         )}
       </Card>
@@ -348,20 +307,27 @@ export default function PengaturanPage() {
   );
 }
 
-/** Hitung mundur masa panen satu lahan + form atur tanggal tanam (admin). */
-function PlotHarvest({
+/** Satu lahan dalam 2 baris ringkas: nama + info panen, tombol aksi, editor panen lipat. */
+function PlotRow({
   plot,
   canManage,
   token,
+  photoBusy,
+  onPhoto,
+  onDelete,
   onSaved,
 }: {
   plot: FarmPlot;
   canManage: boolean;
   token: string | null;
+  photoBusy: boolean;
+  onPhoto: (source: "camera" | "gallery") => void;
+  onDelete: () => void;
   onSaved: () => Promise<void> | void;
 }) {
   const toast = useToast();
   const info = harvestInfo(plot);
+  const [open, setOpen] = useState(false);
   const [planted, setPlanted] = useState(plot.planted_at?.slice(0, 10) ?? "");
   const [days, setDays] = useState(plot.harvest_days ? String(plot.harvest_days) : "");
   const [busy, setBusy] = useState(false);
@@ -380,6 +346,7 @@ function PlotHarvest({
         harvest_days: planted ? harvestDays : null,
       });
       toast(planted ? "Jadwal panen disimpan." : "Jadwal panen dihapus.");
+      setOpen(false);
       await onSaved();
     } catch (e) {
       toast(e instanceof Error ? e.message : "Gagal menyimpan jadwal panen.", "err");
@@ -389,41 +356,79 @@ function PlotHarvest({
   }
 
   return (
-    <div className="mt-3 border-t border-border/60 pt-3">
-      {info ? (
-        <div>
-          <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <Sprout className="size-4 shrink-0 text-forest" />
-            <span>
+    <li className="rounded-xl bg-cream px-3 py-2.5 text-sm">
+      {/* Baris 1: foto kecil + nama lahan */}
+      <div className="flex items-center gap-2.5">
+        <span className="relative block h-10 w-12 shrink-0 overflow-hidden rounded-lg">
+          <Image
+            src={plot.thumbnail_url || "/images/thumb-tanaman.webp"}
+            alt={`Foto ${plot.name}`}
+            fill
+            sizes="48px"
+            className="object-cover"
+            unoptimized={Boolean(plot.thumbnail_url)}
+          />
+        </span>
+        <span className="min-w-0 flex-1 leading-tight">
+          <strong className="block truncate">{plot.name}</strong>
+          <span className="block truncate text-xs text-muted">
+            {plot.plant_type}
+            {plot.description ? ` · ${plot.description}` : ""}
+          </span>
+        </span>
+        {info && (
+          <span
+            className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold ${
+              info.status === "growing"
+                ? "bg-light text-forest"
+                : info.status === "ready"
+                  ? "bg-forest text-white"
+                  : "bg-red-100 text-red-700"
+            }`}
+          >
+            {info.label}
+          </span>
+        )}
+      </div>
+      {/* Baris 2: info panen + tombol aksi */}
+      <div className="mt-2 flex flex-wrap items-center gap-1.5">
+        <span className="mr-auto flex min-w-0 items-center gap-1.5 text-xs text-muted">
+          <Sprout className="size-3.5 shrink-0 text-forest" />
+          {info ? (
+            <span className="truncate">
               Tanam {fmtDateShort(plot.planted_at!)} · Panen {fmtDateShort(info.harvestDate)}
             </span>
-            <span
-              className={`rounded-full px-2 py-0.5 text-xs font-bold ${
-                info.status === "growing"
-                  ? "bg-light text-forest"
-                  : info.status === "ready"
-                    ? "bg-forest text-white"
-                    : "bg-red-100 text-red-700"
-              }`}
-            >
-              {info.label}
-            </span>
-          </p>
-          <div className="mt-2 h-2 overflow-hidden rounded-full bg-border/60">
-            <div
-              className={`h-full rounded-full ${info.status === "overdue" ? "bg-red-500" : "bg-forest"}`}
-              style={{ width: `${Math.round(info.progress * 100)}%` }}
-            />
-          </div>
+          ) : (
+            "Belum ada jadwal panen"
+          )}
+        </span>
+        {canManage && (
+          <>
+            <Button size="sm" variant="secondary" disabled={photoBusy} onClick={() => onPhoto("camera")}>
+              <Camera className="size-3.5" /> Kamera
+            </Button>
+            <Button size="sm" variant="secondary" disabled={photoBusy} onClick={() => onPhoto("gallery")}>
+              <Images className="size-3.5" /> Galeri
+            </Button>
+            <Button size="sm" variant="secondary" onClick={() => setOpen((v) => !v)}>
+              Panen
+            </Button>
+            <Button size="sm" variant="danger" onClick={onDelete}>
+              Hapus
+            </Button>
+          </>
+        )}
+      </div>
+      {info && (
+        <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-border/60">
+          <div
+            className={`h-full rounded-full ${info.status === "overdue" ? "bg-red-500" : "bg-forest"}`}
+            style={{ width: `${Math.round(info.progress * 100)}%` }}
+          />
         </div>
-      ) : (
-        <p className="flex items-center gap-2 text-muted">
-          <Sprout className="size-4 shrink-0" />
-          Belum ada jadwal panen untuk lahan ini.
-        </p>
       )}
-      {canManage && (
-        <div className="mt-2.5 flex flex-wrap items-end gap-2">
+      {canManage && open && (
+        <div className="mt-2.5 flex flex-wrap items-end gap-2 border-t border-border/60 pt-2.5">
           <label className="block">
             <span className="mb-1 block text-xs font-semibold text-muted">Tanggal Tanam</span>
             <Input type="date" value={planted} onChange={(e) => setPlanted(e.target.value)} className="w-40" />
@@ -446,6 +451,6 @@ function PlotHarvest({
           </Button>
         </div>
       )}
-    </div>
+    </li>
   );
 }
