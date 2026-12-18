@@ -7,6 +7,7 @@ import {
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { Accordion, AccordionItem } from "@/components/accordion";
+import { useConfirm } from "@/components/dialog";
 import { AppShell, useCurrentUser } from "@/components/app-shell";
 import { ListGroup, ListItem, Switch } from "@/components/list-group";
 import { FotoProfilCard, TemaCard } from "@/components/profile-custom";
@@ -41,6 +42,7 @@ export default function PengaturanPage() {
   const router = useRouter();
   const user = useCurrentUser();
   const toast = useToast();
+  const [confirm, confirmDialog] = useConfirm();
   const [toastNotif, setToastNotif] = useState(true);
   useEffect(() => setToastNotif(toastNotifEnabled()), []);
   const canManage = user?.role !== "petugas";
@@ -277,8 +279,15 @@ export default function PengaturanPage() {
                 <Button
                   size="sm"
                   variant="danger"
-                  onClick={() => {
-                    if (!token || !confirm(`Hapus ${c.name}?`)) return;
+                  onClick={async () => {
+                    if (!token) return;
+                    const ok = await confirm({
+                      title: `Hapus ${c.name}?`,
+                      description: "Kandang ini akan dihapus permanen dari daftar target laporan.",
+                      confirmLabel: "Hapus",
+                      destructive: true,
+                    });
+                    if (!ok) return;
                     deleteCoop(token, c.id)
                       .then(() => load())
                       .catch((e: unknown) => toast(e instanceof Error ? e.message : "Gagal menghapus.", "err"));
@@ -339,8 +348,15 @@ export default function PengaturanPage() {
                 setPhotoPlotId(p.id);
                 (source === "camera" ? plotCameraInput : plotPhotoInput).current?.click();
               }}
-              onDelete={() => {
-                if (!token || !confirm(`Hapus ${p.name}?`)) return;
+              onDelete={async () => {
+                if (!token) return;
+                const ok = await confirm({
+                  title: `Hapus ${p.name}?`,
+                  description: "Lahan ini beserta foto dan jadwal panennya akan dihapus permanen.",
+                  confirmLabel: "Hapus",
+                  destructive: true,
+                });
+                if (!ok) return;
                 deletePlot(token, p.id)
                   .then(() => load())
                   .catch((e: unknown) => toast(e instanceof Error ? e.message : "Gagal menghapus.", "err"));
@@ -400,6 +416,7 @@ export default function PengaturanPage() {
           }}
         />
       </ListGroup>
+      {confirmDialog}
     </AppShell>
   );
 }

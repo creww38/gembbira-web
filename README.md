@@ -203,6 +203,12 @@ dari v2.x agar halaman tidak perlu ditulis ulang.
 - **Langkah lanjut (belum ada):** Web Push (VAPID + service worker) — perlu
   kunci VAPID dan penyimpanan subscription per pengguna.
 
+### Dialog konfirmasi (v3.29, tanpa migrasi)
+
+- `Dialog` + `useConfirm` gaya ExpoKit (ikon halo per nada, tombol
+  pill) menggantikan `confirm()` bawaan browser di hapus foto profil,
+  hapus kandang, hapus lahan, dan hapus jadwal.
+
 ### Button loading pill (v3.28, tanpa migrasi)
 
 - `Button` kini mendukung gaya ExpoKit: `variant="accent"`, `pill`,

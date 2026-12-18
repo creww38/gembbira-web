@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import { AppShell, useCurrentUser } from "@/components/app-shell";
+import { useConfirm } from "@/components/dialog";
 import { Button, Card, EmptyState, Field, Input, Select, Textarea } from "@/components/ui";
 import { useToast } from "@/components/toast";
 import { useAuth } from "@/lib/auth";
@@ -18,6 +19,7 @@ export default function JadwalPage() {
   const { token } = useAuth();
   const user = useCurrentUser();
   const toast = useToast();
+  const [confirm, confirmDialog] = useConfirm();
   const canManage = user?.role !== "petugas";
   const [schedules, setSchedules] = useState<ActivitySchedule[]>([]);
   const [coops, setCoops] = useState<Coop[]>([]);
@@ -123,7 +125,14 @@ export default function JadwalPage() {
   }
 
   async function remove(id: string) {
-    if (!token || !confirm("Hapus jadwal ini?")) return;
+    if (!token) return;
+    const ok = await confirm({
+      title: "Hapus jadwal ini?",
+      description: "Jadwal piket ini akan dihapus permanen dan tidak muncul lagi di dashboard petugas.",
+      confirmLabel: "Hapus",
+      destructive: true,
+    });
+    if (!ok) return;
     try {
       await deleteSchedule(token, id);
       toast("Jadwal dihapus.");
@@ -329,6 +338,7 @@ export default function JadwalPage() {
           <EmptyState title="Belum ada jadwal" desc="Tambahkan jadwal pertama untuk petugas." />
         )}
       </Card>
+      {confirmDialog}
     </AppShell>
   );
 }

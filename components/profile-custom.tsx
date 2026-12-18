@@ -8,6 +8,7 @@ import { useRef, useState } from "react";
 import Image from "next/image";
 import { BadgeCheck, Camera, Images, Trash2 } from "lucide-react";
 import { ActionSheet } from "@/components/action-sheet";
+import { useConfirm } from "@/components/dialog";
 import { Card } from "@/components/ui";
 import { useToast } from "@/components/toast";
 import { useAuth, useCurrentUser } from "@/lib/auth";
@@ -22,6 +23,7 @@ export function FotoProfilCard() {
   const { token, refresh } = useAuth();
   const user = useCurrentUser();
   const toast = useToast();
+  const [confirm, confirmDialog] = useConfirm();
   const [busy, setBusy] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -56,7 +58,14 @@ export function FotoProfilCard() {
   }
 
   async function clearAvatar() {
-    if (!token || !user?.avatar_url || !confirm("Hapus foto profil?")) return;
+    if (!token || !user?.avatar_url) return;
+    const ok = await confirm({
+      title: "Hapus foto profil?",
+      description: "Foto profilmu akan dihapus dan diganti inisial nama. Kamu bisa mengunggah foto baru kapan saja.",
+      confirmLabel: "Hapus",
+      destructive: true,
+    });
+    if (!ok) return;
     setBusy(true);
     try {
       await removeAvatar(token);
@@ -170,6 +179,7 @@ export function FotoProfilCard() {
             : []),
         ]}
       />
+      {confirmDialog}
     </Card>
   );
 }
