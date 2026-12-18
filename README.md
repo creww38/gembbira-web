@@ -203,6 +203,13 @@ dari v2.x agar halaman tidak perlu ditulis ulang.
 - **Langkah lanjut (belum ada):** Web Push (VAPID + service worker) — perlu
   kunci VAPID dan penyimpanan subscription per pengguna.
 
+### Batas waktu jaringan (v3.29.1, tanpa migrasi)
+
+- Perbaikan laporan pengguna "statusnya memproses terus": kirim
+  laporan, unggah foto, masuk, verifikasi, dan unggah foto profil kini
+  berbatas waktu (30–60 detik). Koneksi macet tidak lagi membuat
+  tombol berputar selamanya — muncul pesan jelas dan bisa dicoba lagi.
+
 ### Dialog konfirmasi (v3.29, tanpa migrasi)
 
 - `Dialog` + `useConfirm` gaya ExpoKit (ikon halo per nada, tombol

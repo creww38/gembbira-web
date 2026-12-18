@@ -16,6 +16,17 @@ export function uid(): string {
   return typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `id-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
 }
 export function nowISO(): string { return new Date().toISOString(); }
+/**
+ * Batas waktu untuk permintaan jaringan: tanpa ini, koneksi yang macet
+ * membuat tombol berhenti di "Memproses" selamanya. Melewati batas =
+ * error jelas yang bisa dicoba lagi.
+ */
+export function withTimeout<T>(work: Promise<T>, ms: number, message: string): Promise<T> {
+  return Promise.race([
+    work,
+    new Promise<never>((_, reject) => setTimeout(() => reject(new Error(message)), ms)),
+  ]);
+}
 export function toCSV(rows: Record<string, string | number | null>[]): string {
   if (!rows.length) return "";
   const head = Object.keys(rows[0]);

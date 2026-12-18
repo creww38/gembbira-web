@@ -18,6 +18,7 @@ import { THEMES } from "@/lib/quests";
 import { ROLE_LABEL } from "@/lib/types";
 import { applyTheme } from "@/lib/theme";
 import { validatePhotoFile } from "@/lib/validations";
+import { withTimeout } from "@/lib/utils";
 
 export function FotoProfilCard() {
   const { token, refresh } = useAuth();
@@ -41,7 +42,11 @@ export function FotoProfilCard() {
       await toast.promise(
         (async () => {
           const compressed = await compressImage(file);
-          await uploadAvatar(token, compressed);
+          await withTimeout(
+            uploadAvatar(token, compressed),
+            60_000,
+            "Unggahan foto terlalu lama (koneksi lambat). Coba lagi dengan sinyal lebih baik.",
+          );
           await refresh();
         })(),
         {

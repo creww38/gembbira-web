@@ -7,7 +7,7 @@ import { Button, Card, EmptyState, Field, StatusBadge, Textarea } from "@/compon
 import { useToast } from "@/components/toast";
 import { useAuth } from "@/lib/auth";
 import { listReports, listVerifications, verifyReport, type VerificationItem } from "@/lib/api";
-import { fmtDateTime } from "@/lib/utils";
+import { fmtDateTime, withTimeout } from "@/lib/utils";
 import { ACTIVITY_LABEL, type ActivityReport, type ActivityType } from "@/lib/types";
 import { ReportForm } from "@/components/report-form";
 
@@ -69,7 +69,11 @@ export default function VerifikasiPage() {
     }
     setDeciding(true);
     try {
-      await verifyReport(token, reportId, { status, notes: status === "rejected" ? note : "Disetujui." });
+      await withTimeout(
+        verifyReport(token, reportId, { status, notes: status === "rejected" ? note : "Disetujui." }),
+        30_000,
+        "Koneksi terlalu lama merespons. Periksa sinyalmu lalu coba lagi.",
+      );
       setNotes((prev) => ({ ...prev, [reportId]: "" }));
       setSelected(null);
       toast(status === "approved" ? "Laporan disetujui." : "Laporan ditolak dengan catatan.");

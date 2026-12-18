@@ -7,6 +7,7 @@ import { Button, Card, Field, Input } from "@/components/ui";
 import { useToast } from "@/components/toast";
 import { useAuth } from "@/lib/auth";
 import { getSupabaseBrowser } from "@/lib/supabase";
+import { withTimeout } from "@/lib/utils";
 import { ConfigError } from "@/components/ConfigError";
 
 export default function LoginPage() {
@@ -34,15 +35,24 @@ export default function LoginPage() {
       setBusy(false);
       return;
     }
-    const { data, error } = await sb.auth.signInWithPassword({ email, password });
-    if (error || !data.user) {
-      toast(error?.message ?? "Gagal masuk. Periksa email dan kata sandi.", "err");
+    try {
+      const { data, error } = await withTimeout(
+        sb.auth.signInWithPassword({ email, password }),
+        30_000,
+        "Koneksi terlalu lama merespons. Periksa sinyalmu lalu coba lagi.",
+      );
+      if (error || !data.user) {
+        toast(error?.message ?? "Gagal masuk. Periksa email dan kata sandi.", "err");
+        return;
+      }
+      await withTimeout(refresh(), 30_000, "Koneksi terlalu lama merespons. Periksa sinyalmu lalu coba lagi.");
+      toast("Berhasil masuk.");
+      router.push("/dashboard");
+    } catch (e) {
+      toast(e instanceof Error ? e.message : "Gagal masuk. Coba lagi.", "err");
+    } finally {
       setBusy(false);
-      return;
     }
-    await refresh();
-    toast("Berhasil masuk.");
-    router.push("/dashboard");
   }
 
   return (

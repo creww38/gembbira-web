@@ -8,6 +8,7 @@ import { useToast } from "./toast";
 import { reportSchema } from "@/lib/validations";
 import { createReport, lastGrowthMeasurement, listCoops, listPlots, uploadPhoto } from "@/lib/api";
 import { harvestInfo } from "@/lib/harvest";
+import { withTimeout } from "@/lib/utils";
 import { useAuth } from "@/lib/auth";
 import { ACTIVITY_META, isChickenTask, type ActivityType } from "@/lib/types";
 
@@ -126,22 +127,30 @@ export function ReportForm({ type, initialReportId }: { type: ActivityType; init
     setPhotoError(null);
     let partialPhotoFailure = false;
     const work = (async () => {
-      const report = await createReport(token, {
-        activity_type: type,
-        target_id: targetId,
-        quantity: needsQuantity && quantity ? Number(quantity) : null,
-        unit: needsQuantity ? unit : "",
-        leaf_count: type === "growth_measurement" && leafCount !== "" ? Number(leafCount) : null,
-        feed_type: isFeeding ? extra || undefined : undefined,
-        plant_type: isPlantTask ? plantOf(targetId) || undefined : undefined,
-        notes,
-        performed_at: new Date(performedAt).toISOString(),
-        ...(initialReportId ? { resubmission_of: initialReportId } : {}),
-      });
+      const report = await withTimeout(
+        createReport(token, {
+          activity_type: type,
+          target_id: targetId,
+          quantity: needsQuantity && quantity ? Number(quantity) : null,
+          unit: needsQuantity ? unit : "",
+          leaf_count: type === "growth_measurement" && leafCount !== "" ? Number(leafCount) : null,
+          feed_type: isFeeding ? extra || undefined : undefined,
+          plant_type: isPlantTask ? plantOf(targetId) || undefined : undefined,
+          notes,
+          performed_at: new Date(performedAt).toISOString(),
+          ...(initialReportId ? { resubmission_of: initialReportId } : {}),
+        }),
+        30_000,
+        "Koneksi terlalu lama merespons. Periksa sinyalmu, cek Riwayat (laporan mungkin sudah masuk), lalu coba lagi.",
+      );
       let failed = 0;
       for (const p of photos) {
         try {
-          await uploadPhoto(token, report.id, p.file, p.takenAt);
+          await withTimeout(
+            uploadPhoto(token, report.id, p.file, p.takenAt),
+            60_000,
+            "Unggahan foto terlalu lama (koneksi lambat).",
+          );
         } catch {
           failed++;
         }
