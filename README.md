@@ -203,6 +203,14 @@ dari v2.x agar halaman tidak perlu ditulis ulang.
 - **Langkah lanjut (belum ada):** Web Push (VAPID + service worker) — perlu
   kunci VAPID dan penyimpanan subscription per pengguna.
 
+### Kalender pengingat panen (v3.21, tanpa migrasi)
+
+- Kartu Jadwal Panen di dashboard kini dilengkapi **kalender bulanan**
+  (adaptasi ExpoKit Calendar demo "Marked"): hari panen terisi penuh
+  amber, lewat panen merah, hari tanam bertitik hijau, hari ini
+  bercincin, lengkap dengan legenda dan rincian saat tanggal diketuk.
+  Navigasi bulan + tombol "Hari ini"; minggu dimulai Senin.
+
 ### Kartu cuaca Bogor (v3.20, tanpa migrasi)
 
 - Dashboard kini punya kartu cuaca **Bogor 5 hari**, adaptasi web dari

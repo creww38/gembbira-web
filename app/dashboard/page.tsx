@@ -11,6 +11,7 @@ import { Button, Card, EmptyState } from "@/components/ui";
 import { PhotoStrip, ReportList } from "@/components/report-list";
 import { WeeklyChart } from "@/components/weekly-chart";
 import { WeatherCard } from "@/components/weather-card";
+import { HarvestCalendar } from "@/components/harvest-calendar";
 import { useAuth } from "@/lib/auth";
 import { getDashboardStats, listPhotos, listPlots, listReports, listSchedules, type DashboardStats } from "@/lib/api";
 import { fmtDateShort, harvestInfo } from "@/lib/harvest";
@@ -372,6 +373,8 @@ export default function DashboardPage() {
                   </li>
                 ))}
               </ul>
+              {/* Kalender pengingat panen (adaptasi ExpoKit Calendar) */}
+              <HarvestCalendar plots={harvestPlots.map(({ plot }) => plot)} />
             </Card>
           )}
 
