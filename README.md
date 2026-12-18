@@ -203,6 +203,14 @@ dari v2.x agar halaman tidak perlu ditulis ulang.
 - **Langkah lanjut (belum ada):** Web Push (VAPID + service worker) — perlu
   kunci VAPID dan penyimpanan subscription per pengguna.
 
+### Minigame Kebun (v3.33, tanpa migrasi)
+
+- Halaman `/minigame` khusus petugas/admin (super admin diarahkan ke
+  dashboard): Harvest Hollow, game bertani 3D ko-op dua pemain
+  (MIT, KrasimirKralev/harvest-hollow), dimainkan lewat iframe dari
+  server resmi pembuatnya karena game butuh server Node 24/7.
+  Pintu masuk di Aksi Cepat dashboard dan menu Akun Profil.
+
 ### Switch material (v3.32, tanpa migrasi)
 
 - Sakelar kini gaya ExpoKit Switch varian material (Material 3):

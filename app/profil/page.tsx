@@ -8,7 +8,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  BadgeCheck, Bell, ClipboardCheck, History, LogIn, LogOut, Settings, Trophy, User, XCircle,
+  BadgeCheck, Bell, ClipboardCheck, Gamepad2, History, LogIn, LogOut, Settings, Trophy, User, XCircle,
 } from "lucide-react";
 import { AppShell, useCurrentUser } from "@/components/app-shell";
 import { useConfirm } from "@/components/dialog";
@@ -158,6 +158,14 @@ export default function ProfilPage() {
             iconColor="#d97706"
             title="Quest Tim"
             href="/quest"
+          />
+        )}
+        {user.role !== "super_admin" && (
+          <ListItem
+            icon={<Gamepad2 className="size-[18px]" />}
+            iconColor="#16a34a"
+            title="Minigame Kebun"
+            href="/minigame"
           />
         )}
         <ListItem

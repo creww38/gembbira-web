@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   Bell, Brush, Bug, CalendarDays, Camera, CheckCircle2, ClipboardCheck, Clock, Coins, Droplets,
-  Egg, FileText, Gift, History, Leaf, Medal, Ruler, Settings, Sprout, Trophy, Users, UtensilsCrossed,
+  Egg, FileText, Gamepad2, Gift, History, Leaf, Medal, Ruler, Settings, Sprout, Trophy, Users, UtensilsCrossed,
 } from "lucide-react";
 import { AppShell, useCurrentUser } from "@/components/app-shell";
 import { Button, Card, EmptyState } from "@/components/ui";
@@ -186,6 +186,8 @@ export default function DashboardPage() {
         })),
         // Quest hanya di sini (tidak di navbar): progres tim & klaim hadiah TKK.
         { href: "/quest", label: "Quest Bulanan Tim", desc: "Progres tim & klaim hadiah TKK", icon: Trophy, pts: null },
+        // Minigame khusus petugas/admin: Harvest Hollow (bertani berdua).
+        { href: "/minigame", label: "Minigame Kebun", desc: "Bertani virtual bareng teman piket", icon: Gamepad2, pts: null },
       ];
 
   return (
