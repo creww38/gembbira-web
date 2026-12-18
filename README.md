@@ -203,6 +203,16 @@ dari v2.x agar halaman tidak perlu ditulis ulang.
 - **Langkah lanjut (belum ada):** Web Push (VAPID + service worker) — perlu
   kunci VAPID dan penyimpanan subscription per pengguna.
 
+### ActionSheet foto profil (v3.19, tanpa migrasi)
+
+- Komponen `components/action-sheet.tsx`: adaptasi web dari ExpoKit
+  ActionSheet varian "inset" (kartu membulat melayang, judul + pesan,
+  baris aksi bergaris rambut, kartu Batal terpisah, aksi destruktif
+  merah). Dipakai ulang untuk pilihan aksi lain nanti.
+- Foto Profil (Pengaturan & Profil): foto kini bisa **diketuk** (cincin
+  aksen + lencana kamera) untuk membuka ActionSheet **Ambil Foto /
+  Pilih dari Galeri / Hapus Foto**, menggantikan baris tiga tombol.
+
 ### Lahan ringkas + pilih lahan dropdown (v3.18, tanpa migrasi)
 
 - Pengaturan → Lahan: tiap lahan kini **2 baris ringkas** (foto kecil +

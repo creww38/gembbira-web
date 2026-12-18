@@ -7,7 +7,8 @@
 import { useRef, useState } from "react";
 import Image from "next/image";
 import { Camera, Images, Trash2 } from "lucide-react";
-import { Button, Card } from "@/components/ui";
+import { ActionSheet } from "@/components/action-sheet";
+import { Card } from "@/components/ui";
 import { useToast } from "@/components/toast";
 import { useAuth, useCurrentUser } from "@/lib/auth";
 import { removeAvatar, updateMe, uploadAvatar } from "@/lib/api";
@@ -21,6 +22,7 @@ export function FotoProfilCard() {
   const user = useCurrentUser();
   const toast = useToast();
   const [busy, setBusy] = useState(false);
+  const [sheetOpen, setSheetOpen] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const cameraRef = useRef<HTMLInputElement>(null);
 
@@ -62,24 +64,38 @@ export function FotoProfilCard() {
     <Card className="mb-5 p-5">
       <h2 className="font-bold">Foto Profil</h2>
       <div className="mt-3 flex items-center gap-4">
-        {user?.avatar_url ? (
-          <Image
-            src={user.avatar_url}
-            alt="Foto profil"
-            width={64}
-            height={64}
-            className="size-16 shrink-0 rounded-full object-cover"
-            unoptimized
-          />
-        ) : (
-          <span className="flex size-16 shrink-0 items-center justify-center rounded-full bg-forest text-xl font-bold text-white">
-            {user?.full_name.split(" ").map((w) => w[0]).slice(0, 2).join("") ?? "?"}
+        {/* Ketuk foto untuk membuka ActionSheet (pola ExpoKit). */}
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => setSheetOpen(true)}
+          aria-label="Ganti foto profil"
+          className="relative shrink-0 rounded-full ring-2 ring-primary ring-offset-2 transition-transform active:scale-95 disabled:opacity-60"
+        >
+          {user?.avatar_url ? (
+            <Image
+              src={user.avatar_url}
+              alt="Foto profil"
+              width={72}
+              height={72}
+              className="size-[72px] rounded-full object-cover"
+              unoptimized
+            />
+          ) : (
+            <span className="flex size-[72px] items-center justify-center rounded-full bg-forest text-2xl font-bold text-white">
+              {user?.full_name.split(" ").map((w) => w[0]).slice(0, 2).join("") ?? "?"}
+            </span>
+          )}
+          <span className="absolute -bottom-0.5 -right-0.5 flex size-6 items-center justify-center rounded-full border-2 border-white bg-primary text-white">
+            <Camera className="size-3.5" />
           </span>
-        )}
+        </button>
         <div className="min-w-0">
           <p className="text-sm font-semibold">{user?.full_name}</p>
           <p className="truncate text-xs text-muted">{user?.email}</p>
-          <p className="mt-1 text-xs text-muted">Foto tampil di header, profil, dan verifikasi laporan.</p>
+          <p className="mt-1 text-xs text-muted">
+            {busy ? "Mengunggah foto…" : "Ketuk foto untuk mengganti. Foto tampil di header, profil, dan verifikasi laporan."}
+          </p>
         </div>
       </div>
       {/* Galeri: foto tersimpan. Kamera: foto langsung. */}
@@ -104,19 +120,37 @@ export function FotoProfilCard() {
           e.target.value = "";
         }}
       />
-      <div className="mt-4 flex flex-wrap gap-2">
-        <Button type="button" disabled={busy} onClick={() => inputRef.current?.click()}>
-          <Images className="size-4" /> {busy ? "Mengunggah…" : user?.avatar_url ? "Ganti dari Galeri" : "Dari Galeri"}
-        </Button>
-        <Button type="button" variant="secondary" disabled={busy} onClick={() => cameraRef.current?.click()}>
-          <Camera className="size-4" /> Ambil Foto
-        </Button>
-        {user?.avatar_url && (
-          <Button type="button" variant="danger" disabled={busy} onClick={() => void clearAvatar()}>
-            <Trash2 className="size-4" /> Hapus
-          </Button>
-        )}
-      </div>
+      <ActionSheet
+        open={sheetOpen}
+        onOpenChange={setSheetOpen}
+        title="Foto Profil"
+        message="Foto tampil di header, profil, dan verifikasi laporan."
+        actions={[
+          {
+            label: "Ambil Foto",
+            icon: <Camera className="size-5" />,
+            disabled: busy,
+            onPress: () => cameraRef.current?.click(),
+          },
+          {
+            label: "Pilih dari Galeri",
+            icon: <Images className="size-5" />,
+            disabled: busy,
+            onPress: () => inputRef.current?.click(),
+          },
+          ...(user?.avatar_url
+            ? [
+                {
+                  label: "Hapus Foto",
+                  icon: <Trash2 className="size-5" />,
+                  destructive: true,
+                  disabled: busy,
+                  onPress: () => void clearAvatar(),
+                },
+              ]
+            : []),
+        ]}
+      />
     </Card>
   );
 }
