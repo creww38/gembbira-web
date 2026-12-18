@@ -203,6 +203,13 @@ dari v2.x agar halaman tidak perlu ditulis ulang.
 - **Langkah lanjut (belum ada):** Web Push (VAPID + service worker) — perlu
   kunci VAPID dan penyimpanan subscription per pengguna.
 
+### Penjelasan pencapaian akordeon (v3.23, tanpa migrasi)
+
+- Pencapaian di Pengaturan kini berbentuk **akordeon** (adaptasi ExpoKit
+  Accordion): tiap lencana bisa diketuk untuk membuka deskripsi
+  penjelasan cara meraihnya, lengkap status diraih/belum dan tanggal
+  diraih. Lencana pertama yang belum diraih terbuka otomatis.
+
 ### Menu pengaturan ala iOS (v3.22, tanpa migrasi)
 
 - Pengaturan kini dibuka menu daftar berkelompok (adaptasi ExpoKit

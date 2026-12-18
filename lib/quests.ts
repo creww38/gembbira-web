@@ -80,17 +80,51 @@ export interface AchievementDef {
   key: string;
   title: string;
   desc: string;
+  /** Penjelasan lengkap cara meraihnya (tampil di akordeon Pengaturan). */
+  detail: string;
   check: (s: UserStats) => boolean;
 }
 export const ACHIEVEMENTS: AchievementDef[] = [
-  { key: "laporan_pertama", title: "Laporan Pertama", desc: "Kirim laporan pertamamu.", check: (s) => s.totalReports >= 1 },
-  { key: "rajin_10", title: "Rajin Melapor", desc: "Kirim 10 laporan.", check: (s) => s.totalReports >= 10 },
-  { key: "legenda_50", title: "Legenda Piket", desc: "Kirim 50 laporan.", check: (s) => s.totalReports >= 50 },
-  { key: "serba_bisa", title: "Serba Bisa", desc: "Kerjakan semua 7 jenis tugas.", check: (s) => s.typesDone.size >= 7 },
-  { key: "beruntun_3", title: "3 Hari Beruntun", desc: "Lapor 3 hari berturut-turut.", check: (s) => s.streakDays >= 3 },
-  { key: "beruntun_7", title: "7 Hari Beruntun", desc: "Lapor 7 hari berturut-turut.", check: (s) => s.streakDays >= 7 },
-  { key: "terpercaya_5", title: "Paling Terpercaya", desc: "5 laporanmu disetujui.", check: (s) => s.approvedReports >= 5 },
-  { key: "fotografer_10", title: "Fotografer Andal", desc: "Unggah 10 foto bukti.", check: (s) => s.photoCount >= 10 },
+  {
+    key: "laporan_pertama", title: "Laporan Pertama", desc: "Kirim laporan pertamamu.",
+    detail: "Langkah pertamamu di GEMBBIRA. Kirim satu laporan tugas apa pun — pakan, siram, atau lainnya — lengkap dengan foto bukti, dan lencana ini langsung jadi milikmu.",
+    check: (s) => s.totalReports >= 1,
+  },
+  {
+    key: "rajin_10", title: "Rajin Melapor", desc: "Kirim 10 laporan.",
+    detail: "Kirim total 10 laporan dari jenis tugas apa pun. Yang dihitung adalah laporan yang berhasil terkirim, jadi rajin melapor setiap jadwal piketmu adalah cara tercepat meraihnya.",
+    check: (s) => s.totalReports >= 10,
+  },
+  {
+    key: "legenda_50", title: "Legenda Piket", desc: "Kirim 50 laporan.",
+    detail: "Kirim total 50 laporan. Ini lencana ketekunan jangka panjang — hanya petugas paling rajin yang mencapainya. Terus melapor tiap giliran piket dan jangan lewatkan satu pun.",
+    check: (s) => s.totalReports >= 50,
+  },
+  {
+    key: "serba_bisa", title: "Serba Bisa", desc: "Kerjakan semua 7 jenis tugas.",
+    detail: "Kerjakan ketujuh jenis tugas minimal sekali: Pemberian Pakan, Penyiraman, Bersihkan Kotoran, Catat Telur, Bersihkan Rumput, Pantau Hama, dan Ukur Pertumbuhan. Cocok buat yang mau menguasai kandang sekaligus kebun.",
+    check: (s) => s.typesDone.size >= 7,
+  },
+  {
+    key: "beruntun_3", title: "3 Hari Beruntun", desc: "Lapor 3 hari berturut-turut.",
+    detail: "Kirim laporan pada 3 hari berturut-turut (zona waktu WIB). Satu hari terlewat akan mengulang hitungan dari awal, jadi usahakan melapor setiap hari piketmu.",
+    check: (s) => s.streakDays >= 3,
+  },
+  {
+    key: "beruntun_7", title: "7 Hari Beruntun", desc: "Lapor 7 hari berturut-turut.",
+    detail: "Kirim laporan pada 7 hari berturut-turut tanpa putus. Tantangan konsistensi seminggu penuh — rencanakan laporanmu agar tidak ada hari yang kosong.",
+    check: (s) => s.streakDays >= 7,
+  },
+  {
+    key: "terpercaya_5", title: "Paling Terpercaya", desc: "5 laporanmu disetujui.",
+    detail: "Lima laporanmu disetujui admin/super admin saat verifikasi. Pastikan foto bukti jelas, jumlah terisi benar, dan catatan jujur supaya laporanmu lolos verifikasi.",
+    check: (s) => s.approvedReports >= 5,
+  },
+  {
+    key: "fotografer_10", title: "Fotografer Andal", desc: "Unggah 10 foto bukti.",
+    detail: "Unggah total 10 foto bukti lewat laporanmu. Foto yang jelas dan terang membantu verifikasi — ambil dari jarak cukup dekat agar hasil kerjamu terlihat.",
+    check: (s) => s.photoCount >= 10,
+  },
 ];
 export function earnedKeys(stats: UserStats): string[] {
   return ACHIEVEMENTS.filter((a) => a.check(stats)).map((a) => a.key);

@@ -2,10 +2,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import {
-  BadgeCheck, Bell, BellRing, CalendarCheck, CalendarRange, Camera, Crown, Flag, Flame,
-  Images, LogOut, Palette, Sparkles, Sprout, Trophy, User,
+  BadgeCheck, Bell, BellRing, CalendarCheck, CalendarRange, Camera, CheckCircle2, Crown, Flag, Flame,
+  Images, Lock, LogOut, Palette, Sparkles, Sprout, Trophy, User,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { Accordion, AccordionItem } from "@/components/accordion";
 import { AppShell, useCurrentUser } from "@/components/app-shell";
 import { ListGroup, ListItem, Switch } from "@/components/list-group";
 import { FotoProfilCard, TemaCard } from "@/components/profile-custom";
@@ -216,28 +217,50 @@ export default function PengaturanPage() {
         </h2>
         <p className="mt-1 text-xs text-muted">
           Lencana diraih otomatis dari laporanmu — {earned.size} dari {ACHIEVEMENTS.length} sudah diraih.
+          Ketuk lencana untuk membaca penjelasan cara meraihnya.
         </p>
-        <ul className="mt-3 grid grid-cols-2 gap-2">
+        {/* Akordeon penjelasan pencapaian (adaptasi ExpoKit Accordion) */}
+        <Accordion
+          className="mt-2"
+          defaultValue={[ACHIEVEMENTS.find((a) => !earned.has(a.key))?.key ?? ACHIEVEMENTS[0].key]}
+        >
           {ACHIEVEMENTS.map((a) => {
             const Icon = ACHIEVEMENT_ICONS[a.key] ?? Flag;
             const when = earned.get(a.key);
             return (
-              <li
+              <AccordionItem
                 key={a.key}
-                className={`rounded-xl border-2 p-3 ${when ? "border-primary/50 bg-light" : "border-border bg-cream opacity-60"}`}
+                value={a.key}
+                title={a.title}
+                subtitle={a.desc}
+                icon={
+                  <span
+                    aria-hidden
+                    className={`flex size-9 shrink-0 items-center justify-center rounded-xl border-2 ${
+                      when ? "border-primary/50 bg-light text-primary" : "border-border bg-cream text-muted"
+                    }`}
+                  >
+                    <Icon className="size-5" />
+                  </span>
+                }
+                trailing={
+                  when ? (
+                    <CheckCircle2 aria-label="Sudah diraih" className="size-5 shrink-0 text-forest" />
+                  ) : (
+                    <Lock aria-label="Belum diraih" className="size-4 shrink-0 text-muted/60" />
+                  )
+                }
               >
-                <Icon className={`size-6 ${when ? "text-primary" : "text-muted"}`} />
-                <p className="mt-2 text-sm font-bold">{a.title}</p>
-                <p className="text-xs leading-snug text-muted">{a.desc}</p>
-                {when && (
-                  <p className="mt-1 text-[11px] font-semibold text-primary">
-                    Diraih {new Date(when).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" })}
-                  </p>
-                )}
-              </li>
+                <p>{a.detail}</p>
+                <p className={`mt-2 text-[13px] font-semibold ${when ? "text-primary" : "text-muted"}`}>
+                  {when
+                    ? `Diraih ${new Date(when).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" })}`
+                    : "Belum diraih — semangat, kamu bisa!"}
+                </p>
+              </AccordionItem>
             );
           })}
-        </ul>
+        </Accordion>
       </Card>
       </div>
 
