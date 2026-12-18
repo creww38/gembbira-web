@@ -203,6 +203,12 @@ dari v2.x agar halaman tidak perlu ditulis ulang.
 - **Langkah lanjut (belum ada):** Web Push (VAPID + service worker) — perlu
   kunci VAPID dan penyimpanan subscription per pengguna.
 
+### Button loading pill (v3.28, tanpa migrasi)
+
+- `Button` kini mendukung gaya ExpoKit: `variant="accent"`, `pill`,
+  `block`, dan `loading` (spinner + label, tidak bisa ditekan).
+  Dipakai tombol Kirim Laporan, Masuk, dan Setujui/Tolak verifikasi.
+
 ### Toast promise morph (v3.27, tanpa migrasi)
 
 - Toast kini gaya ExpoKit: kapsul satu baris / kartu berdeskripsi,

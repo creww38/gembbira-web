@@ -83,8 +83,8 @@ export default function LoginPage() {
                 required
               />
             </Field>
-            <Button type="submit" size="lg" className="w-full" disabled={busy || authLoading}>
-              {busy ? "Memproses…" : "Masuk"}
+            <Button type="submit" variant="accent" pill block size="lg" loading={busy} disabled={authLoading}>
+              {busy ? "Memproses" : "Masuk"}
             </Button>
           </form>
           <p className="mt-4 text-center text-sm text-muted">

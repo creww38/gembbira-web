@@ -1,16 +1,43 @@
 "use client";
 import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from "react";
+import { Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { ReportStatus } from "@/lib/types";
 import { STATUS_LABEL } from "@/lib/types";
 
-export function Button({ className, variant = "primary", size = "md", ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: "primary" | "secondary" | "outline" | "danger" | "ghost"; size?: "sm" | "md" | "lg" }) {
+/**
+ * Tombol GEMBBIRA, adaptasi web dari ExpoKit Button: varian accent,
+ * bentuk pill, block (lebar penuh), dan keadaan loading — label
+ * ditemani spinner dan tombol tidak bisa ditekan selama memuat.
+ */
+export function Button({
+  className,
+  variant = "primary",
+  size = "md",
+  loading = false,
+  pill = false,
+  block = false,
+  disabled,
+  children,
+  ...props
+}: ButtonHTMLAttributes<HTMLButtonElement> & {
+  variant?: "primary" | "accent" | "secondary" | "outline" | "danger" | "ghost";
+  size?: "sm" | "md" | "lg";
+  loading?: boolean;
+  pill?: boolean;
+  block?: boolean;
+}) {
   return (
     <button
+      aria-busy={loading || undefined}
+      disabled={disabled || loading}
       className={cn(
-        "inline-flex items-center justify-center gap-2 rounded-xl font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50",
+        "inline-flex items-center justify-center gap-2 font-semibold transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50",
+        pill ? "rounded-full" : "rounded-xl",
+        block && "w-full",
         size === "sm" && "min-h-11 px-3 text-sm", size === "md" && "h-12 px-4 text-base", size === "lg" && "h-14 px-6 text-base",
-        variant === "primary" && "bg-primary text-white hover:bg-forest",
+        (variant === "primary" || variant === "accent") &&
+          "bg-primary text-white shadow-[0_8px_20px_rgba(249,115,22,0.35)] hover:bg-forest",
         variant === "secondary" && "bg-light text-forest hover:bg-light",
         variant === "outline" && "border border-border bg-white text-ink hover:bg-cream",
         variant === "danger" && "bg-[#dc2626] text-white hover:bg-[#b91c1c]",
@@ -18,7 +45,10 @@ export function Button({ className, variant = "primary", size = "md", ...props }
         className,
       )}
       {...props}
-    />
+    >
+      {loading && <Loader2 aria-hidden className="size-5 shrink-0 animate-spin" />}
+      <span className={cn("inline-flex items-center gap-2", loading && "opacity-85")}>{children}</span>
+    </button>
   );
 }
 export function Card({ className, children }: { className?: string; children: ReactNode }) {

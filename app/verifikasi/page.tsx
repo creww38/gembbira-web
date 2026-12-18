@@ -301,10 +301,10 @@ export default function VerifikasiPage() {
               </Field>
             </div>
             <div className="mt-4 flex gap-2">
-              <Button className="flex-1" disabled={deciding} onClick={() => void decide(sel.id, "approved")}>
-                <Check className="size-5" /> {deciding ? "Memproses…" : "Setujui"}
+              <Button className="flex-1" pill loading={deciding} onClick={() => void decide(sel.id, "approved")}>
+                {!deciding && <Check className="size-5" />} {deciding ? "Memproses" : "Setujui"}
               </Button>
-              <Button className="flex-1" variant="danger" disabled={deciding} onClick={() => void decide(sel.id, "rejected")}>
+              <Button className="flex-1" pill variant="danger" disabled={deciding} onClick={() => void decide(sel.id, "rejected")}>
                 <X className="size-5" /> Tolak
               </Button>
             </div>

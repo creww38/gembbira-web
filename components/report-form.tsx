@@ -315,8 +315,8 @@ export function ReportForm({ type, initialReportId }: { type: ActivityType; init
         Pelapor: <strong className="text-ink">{user?.full_name ?? "-"}</strong> (otomatis dari akun login, tidak bisa
         diubah). Waktu laporan dicatat server saat dikirim.
       </div>
-      <Button type="submit" size="lg" className="w-full" disabled={busy || targetsLoading}>
-        {busy ? "Mengirim…" : initialReportId ? "Kirim Ulang Laporan" : "Kirim Laporan"}
+      <Button type="submit" variant="accent" pill block size="lg" loading={busy} disabled={targetsLoading}>
+        {busy ? "Mengirim" : initialReportId ? "Kirim Ulang Laporan" : "Kirim Laporan"}
       </Button>
     </form>
   );
