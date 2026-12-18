@@ -10,6 +10,7 @@ import { AppShell, useCurrentUser } from "@/components/app-shell";
 import { Button, Card, EmptyState } from "@/components/ui";
 import { PhotoStrip, ReportList } from "@/components/report-list";
 import { WeeklyChart } from "@/components/weekly-chart";
+import { WeatherCard } from "@/components/weather-card";
 import { useAuth } from "@/lib/auth";
 import { getDashboardStats, listPhotos, listPlots, listReports, listSchedules, type DashboardStats } from "@/lib/api";
 import { fmtDateShort, harvestInfo } from "@/lib/harvest";
@@ -238,6 +239,9 @@ export default function DashboardPage() {
             )}
           </Card>
           )}
+
+          {/* Cuaca Bogor 5 hari (adaptasi ExpoKit WeatherDaySwitcher) */}
+          <WeatherCard />
 
           {/* Aksi cepat — baris ala kit, dengan lencana poin */}
           <h2 className="mt-5 font-bold">Aksi Cepat</h2>

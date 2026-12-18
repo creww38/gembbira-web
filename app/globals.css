@@ -89,6 +89,19 @@ html.theme-animating *, html.theme-animating *::before, html.theme-animating *::
   from { transform: translateY(100%); }
   to { transform: translateY(0); }
 }
+/* Kartu cuaca (adaptasi ExpoKit WeatherDaySwitcher): langit memudar antar
+   hari, angka bergeser naik, hujan jatuh miring. */
+.weather-fade { animation: sheet-fade .52s ease both; }
+.weather-swap { animation: weather-swap .45s cubic-bezier(.32, 0, .22, 1) both; }
+@keyframes weather-swap {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.weather-rain-drop { animation: weather-rain linear infinite; }
+@keyframes weather-rain {
+  from { transform: translate(14px, -48px) rotate(7deg); }
+  to { transform: translate(-14px, 300px) rotate(7deg); }
+}
 html {
   -webkit-tap-highlight-color: transparent;
   -webkit-text-size-adjust: 100%;

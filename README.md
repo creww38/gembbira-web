@@ -203,6 +203,15 @@ dari v2.x agar halaman tidak perlu ditulis ulang.
 - **Langkah lanjut (belum ada):** Web Push (VAPID + service worker) — perlu
   kunci VAPID dan penyimpanan subscription per pengguna.
 
+### Kartu cuaca Bogor (v3.20, tanpa migrasi)
+
+- Dashboard kini punya kartu cuaca **Bogor 5 hari**, adaptasi web dari
+  ExpoKit WeatherDaySwitcher: langit gradien berubah mengikuti kondisi
+  (cerah/berawan/hujan/badai petir), hujan beranimasi, suhu besar + ikon,
+  H/L, saran piket singkat, dan tab hari di bawah kartu.
+- Data nyata dari Open-Meteo (tanpa kunci API), diambil di browser dan
+  di-cache 30 menit; gagal memuat = kartu disembunyikan.
+
 ### ActionSheet foto profil (v3.19, tanpa migrasi)
 
 - Komponen `components/action-sheet.tsx`: adaptasi web dari ExpoKit
