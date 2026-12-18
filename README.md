@@ -203,6 +203,14 @@ dari v2.x agar halaman tidak perlu ditulis ulang.
 - **Langkah lanjut (belum ada):** Web Push (VAPID + service worker) — perlu
   kunci VAPID dan penyimpanan subscription per pengguna.
 
+### Toast promise morph (v3.27, tanpa migrasi)
+
+- Toast kini gaya ExpoKit: kapsul satu baris / kartu berdeskripsi,
+  ikon status, bilah waktu menyusut, dan `toast.promise` yang berubah
+  dari spinner loading menjadi sukses/gagal di tempat yang sama.
+  Dipakai saat mengirim laporan (deskripsi jumlah foto · jenis tugas)
+  dan mengunggah foto profil.
+
 ### Alert permintaan verifikasi (v3.26, tanpa migrasi)
 
 - Dashboard admin/super admin kini menampilkan **Alert** (adaptasi

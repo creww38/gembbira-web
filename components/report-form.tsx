@@ -124,7 +124,8 @@ export function ReportForm({ type, initialReportId }: { type: ActivityType; init
     }
     setBusy(true);
     setPhotoError(null);
-    try {
+    let partialPhotoFailure = false;
+    const work = (async () => {
       const report = await createReport(token, {
         activity_type: type,
         target_id: targetId,
@@ -146,15 +147,29 @@ export function ReportForm({ type, initialReportId }: { type: ActivityType; init
         }
       }
       if (failed > 0) {
+        partialPhotoFailure = true;
         const msg = `${failed} dari ${photos.length} foto gagal diunggah. Laporan tetap tersimpan — silakan kirim ulang foto lewat halaman dokumentasi atau laporkan ke admin.`;
         setPhotoError(msg);
-        toast(msg, "err");
-      } else {
-        toast(initialReportId ? "Laporan berhasil dikirim ulang." : "Laporan berhasil dikirim dan menunggu verifikasi.");
+        throw new Error(msg);
       }
+    })();
+    try {
+      await toast.promise(
+        work,
+        {
+          loading: initialReportId ? "Mengirim ulang laporan…" : "Mengirim laporan…",
+          success: initialReportId
+            ? "Laporan berhasil dikirim ulang."
+            : "Laporan berhasil dikirim dan menunggu verifikasi.",
+          error: (err) => (err instanceof Error ? err.message : "Gagal mengirim laporan."),
+        },
+        { description: `${photos.length} foto bukti · ${meta.label}` },
+      );
       router.push("/dashboard");
-    } catch (err) {
-      toast(err instanceof Error ? err.message : "Gagal mengirim laporan.", "err");
+    } catch {
+      // Sebagian foto gagal: laporan tetap tersimpan, tetap ke dashboard
+      // (toast error sudah menjelaskan). Gagal total: tetap di form.
+      if (partialPhotoFailure) router.push("/dashboard");
     } finally {
       setBusy(false);
     }

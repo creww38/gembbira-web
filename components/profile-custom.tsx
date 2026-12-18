@@ -36,12 +36,20 @@ export function FotoProfilCard() {
     }
     setBusy(true);
     try {
-      const compressed = await compressImage(file);
-      await uploadAvatar(token, compressed);
-      await refresh();
-      toast("Foto profil diperbarui.");
-    } catch (e) {
-      toast(e instanceof Error ? e.message : "Gagal mengunggah foto profil.", "err");
+      await toast.promise(
+        (async () => {
+          const compressed = await compressImage(file);
+          await uploadAvatar(token, compressed);
+          await refresh();
+        })(),
+        {
+          loading: "Mengunggah foto profil…",
+          success: "Foto profil diperbarui.",
+          error: (e) => (e instanceof Error ? e.message : "Gagal mengunggah foto profil."),
+        },
+      );
+    } catch {
+      /* pesan gagal sudah tampil di toast */
     } finally {
       setBusy(false);
     }
