@@ -14,10 +14,23 @@ export interface ToastOptions {
 interface Toast { id: string; msg: string; kind: ToastKind; href?: string; }
 const Ctx = createContext<(msg: string, kind?: ToastKind, opts?: ToastOptions) => void>(() => {});
 export const useToast = () => useContext(Ctx);
+
+/** Preferensi notifikasi melayang (diatur di Pengaturan). Default aktif. */
+export const TOAST_NOTIF_KEY = "gembbira-toast-notif";
+export function toastNotifEnabled(): boolean {
+  try {
+    return localStorage.getItem(TOAST_NOTIF_KEY) !== "off";
+  } catch {
+    return true;
+  }
+}
 export function ToastProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
   const [toasts, setToasts] = useState<Toast[]>([]);
   const push = useCallback((msg: string, kind: ToastKind = "ok", opts?: ToastOptions) => {
+    // Notifikasi melayang bisa dimatikan di Pengaturan; umpan balik
+    // berhasil/gagal (ok/err) selalu tampil.
+    if (kind === "info" && !toastNotifEnabled()) return;
     const id = uid();
     setToasts((t) => [...t, { id, msg, kind, href: opts?.href }]);
     setTimeout(

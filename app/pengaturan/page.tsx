@@ -1,15 +1,16 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
-import Link from "next/link";
 import {
-  BadgeCheck, CalendarCheck, CalendarRange, Camera, Crown, Flag, Flame,
-  Images, Sparkles, Sprout, Trophy,
+  BadgeCheck, Bell, BellRing, CalendarCheck, CalendarRange, Camera, Crown, Flag, Flame,
+  Images, LogOut, Palette, Sparkles, Sprout, Trophy, User,
 } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { AppShell, useCurrentUser } from "@/components/app-shell";
+import { ListGroup, ListItem, Switch } from "@/components/list-group";
 import { FotoProfilCard, TemaCard } from "@/components/profile-custom";
 import { Button, Card, Field, Input } from "@/components/ui";
-import { useToast } from "@/components/toast";
+import { TOAST_NOTIF_KEY, toastNotifEnabled, useToast } from "@/components/toast";
 import { useAuth } from "@/lib/auth";
 import {
   awardAchievements, createCoop, createPlot, deleteCoop, deletePlot, getHealth,
@@ -19,7 +20,7 @@ import {
 import { fmtDateShort, harvestInfo } from "@/lib/harvest";
 import { supabaseUrl } from "@/lib/config";
 import {
-  ACHIEVEMENTS, computeStats, earnedKeys,
+  ACHIEVEMENTS, THEMES, computeStats, earnedKeys,
 } from "@/lib/quests";
 import type { Coop, FarmPlot, UserAchievement } from "@/lib/types";
 
@@ -35,9 +36,12 @@ const ACHIEVEMENT_ICONS: Record<string, typeof Flag> = {
 };
 
 export default function PengaturanPage() {
-  const { token } = useAuth();
+  const { token, signOut } = useAuth();
+  const router = useRouter();
   const user = useCurrentUser();
   const toast = useToast();
+  const [toastNotif, setToastNotif] = useState(true);
+  useEffect(() => setToastNotif(toastNotifEnabled()), []);
   const canManage = user?.role !== "petugas";
   const [coops, setCoops] = useState<Coop[]>([]);
   const [plots, setPlots] = useState<FarmPlot[]>([]);
@@ -147,11 +151,65 @@ export default function PengaturanPage() {
     }
   }
 
+  const scrollTo = (id: string) =>
+    document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  const themeLabel = THEMES.find((t) => t.id === user?.theme)?.label ?? "Kebun";
+
   return (
     <AppShell title="Pengaturan" subtitle="Foto profil, tema, pencapaian, kandang, dan lahan.">
-      <FotoProfilCard />
-      <TemaCard />
+      {/* Menu pengaturan ala iOS (adaptasi ExpoKit ListGroup/ListItem) */}
+      <ListGroup header="Akun">
+        <ListItem icon={<User />} iconColor="#f97316" title="Profil" value={user?.full_name} href="/profil" />
+        <ListItem icon={<Bell />} iconColor="#ef4444" title="Notifikasi" href="/notifikasi" />
+        <ListItem
+          icon={<Palette />}
+          iconColor="#0ea5e9"
+          title="Tema"
+          value={themeLabel}
+          onPress={() => scrollTo("pengaturan-tema")}
+        />
+        <ListItem
+          icon={<Trophy />}
+          iconColor="#f59e0b"
+          title="Pencapaian"
+          value={`${earned.size}/${ACHIEVEMENTS.length}`}
+          onPress={() => scrollTo("pengaturan-pencapaian")}
+        />
+      </ListGroup>
 
+      <ListGroup
+        header="Preferensi"
+        footer="Notifikasi melayang memberi tahu laporan dan kabar baru tanpa membuka halaman Notifikasi."
+      >
+        <ListItem
+          icon={<BellRing />}
+          iconColor="#22c55e"
+          title="Notifikasi melayang"
+          chevron={false}
+          trailing={
+            <Switch
+              label="Notifikasi melayang"
+              checked={toastNotif}
+              onChange={(next) => {
+                setToastNotif(next);
+                try {
+                  localStorage.setItem(TOAST_NOTIF_KEY, next ? "on" : "off");
+                } catch {
+                  /* abaikan */
+                }
+                toast(next ? "Notifikasi melayang diaktifkan." : "Notifikasi melayang dimatikan.");
+              }}
+            />
+          }
+        />
+      </ListGroup>
+
+      <FotoProfilCard />
+      <div id="pengaturan-tema" className="scroll-mt-24">
+        <TemaCard />
+      </div>
+
+      <div id="pengaturan-pencapaian" className="scroll-mt-24">
       <Card className="mb-5 p-5">
         <h2 className="flex items-center gap-2 font-bold">
           <Trophy className="size-5 text-primary" /> Pencapaian
@@ -181,6 +239,7 @@ export default function PengaturanPage() {
           })}
         </ul>
       </Card>
+      </div>
 
       <Card className="mb-5 p-5">
         <h2 className="font-bold">Kandang Ayam</h2>
@@ -270,7 +329,7 @@ export default function PengaturanPage() {
         </ul>
       </Card>
 
-      <Card className="p-5">
+      <Card className="mb-5 p-5">
         <h2 className="font-bold">Penyimpanan &amp; Server</h2>
         <dl className="mt-3 space-y-2 text-sm">
           <div className="flex justify-between gap-4">
@@ -299,10 +358,25 @@ export default function PengaturanPage() {
         <p className="mt-3 text-xs leading-relaxed text-muted">
           Foto diunggah langsung ke bucket Storage private{" "}
           <code className="font-mono">activity-documentation</code>; URL foto yang ditampilkan adalah signed URL
-          (berlaku 1 jam). Lihat <Link href="/profil" className="font-semibold text-primary">Profil</Link> untuk
-          keluar dari akun.
+          (berlaku 1 jam).
         </p>
       </Card>
+
+      <ListGroup footer="Kamu perlu kata sandi untuk masuk lagi di perangkat ini.">
+        <ListItem
+          icon={<LogOut />}
+          iconColor="#dc2626"
+          title="Keluar"
+          destructive
+          chevron={false}
+          onPress={() => {
+            void (async () => {
+              await signOut();
+              router.replace("/login");
+            })();
+          }}
+        />
+      </ListGroup>
     </AppShell>
   );
 }

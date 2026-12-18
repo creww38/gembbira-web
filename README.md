@@ -203,6 +203,15 @@ dari v2.x agar halaman tidak perlu ditulis ulang.
 - **Langkah lanjut (belum ada):** Web Push (VAPID + service worker) — perlu
   kunci VAPID dan penyimpanan subscription per pengguna.
 
+### Menu pengaturan ala iOS (v3.22, tanpa migrasi)
+
+- Pengaturan kini dibuka menu daftar berkelompok (adaptasi ExpoKit
+  ListGroup/ListItem/Switch): grup **Akun** (Profil, Notifikasi, Tema,
+  Pencapaian — dengan nilai & chevron), grup **Preferensi** berisi
+  sakelar **Notifikasi melayang** yang benar-benar mematikan toast
+  notifikasi (tersimpan di perangkat), dan grup **Keluar** destruktif
+  di paling bawah dengan teks kaki. Kartu-kartu lama tetap di bawahnya.
+
 ### Kalender pengingat panen (v3.21, tanpa migrasi)
 
 - Kartu Jadwal Panen di dashboard kini dilengkapi **kalender bulanan**
