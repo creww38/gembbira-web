@@ -203,6 +203,14 @@ dari v2.x agar halaman tidak perlu ditulis ulang.
 - **Langkah lanjut (belum ada):** Web Push (VAPID + service worker) — perlu
   kunci VAPID dan penyimpanan subscription per pengguna.
 
+### Alert permintaan verifikasi (v3.26, tanpa migrasi)
+
+- Dashboard admin/super admin kini menampilkan **Alert** (adaptasi
+  ExpoKit Alert gaya soft: ikon halo, aksi kapsul, bisa ditutup) bila
+  ada laporan menunggu verifikasi: jumlah + laporan terbaru, tombol
+  **Periksa Sekarang** ke /verifikasi dan **Nanti** untuk menunda
+  (muncul lagi bila ada laporan baru).
+
 ### Notifikasi gaya avatar (v3.25, tanpa migrasi)
 
 - Daftar notifikasi kini satu kartu berkelompok dengan avatar ikon

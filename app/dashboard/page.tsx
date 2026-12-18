@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   Bell, Brush, Bug, CalendarDays, Camera, CheckCircle2, ClipboardCheck, Clock, Coins, Droplets,
   Egg, FileText, Gift, History, Leaf, Medal, Ruler, Settings, Sprout, Trophy, Users, UtensilsCrossed,
@@ -11,6 +12,7 @@ import { Button, Card, EmptyState } from "@/components/ui";
 import { PhotoStrip, ReportList } from "@/components/report-list";
 import { WeeklyChart } from "@/components/weekly-chart";
 import { WeatherCard } from "@/components/weather-card";
+import { Alert } from "@/components/alert";
 import { HarvestCalendar } from "@/components/harvest-calendar";
 import { useAuth } from "@/lib/auth";
 import { getDashboardStats, listPhotos, listPlots, listReports, listSchedules, type DashboardStats } from "@/lib/api";
@@ -61,6 +63,7 @@ function taskThumbSrc(type: ActivityType): string {
 
 export default function DashboardPage() {
   const { token } = useAuth();
+  const router = useRouter();
   const user = useCurrentUser();
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [reports, setReports] = useState<ActivityReport[]>([]);
@@ -133,6 +136,28 @@ export default function DashboardPage() {
         : "Optimal";
   const points = computePoints(pointsReports);
   const tier = memberTier(points);
+  // Alert permintaan verifikasi (admin/super admin): laporan menunggu
+  // diperiksa. Ditutup = ingat jumlahnya; laporan baru memunculkannya lagi.
+  const pendingReports = isPetugas
+    ? []
+    : pointsReports.filter((r) => r.status === "pending_verification");
+  const [alertDismissedAt, setAlertDismissedAt] = useState(0);
+  useEffect(() => {
+    try {
+      setAlertDismissedAt(Number(sessionStorage.getItem("gembbira-alert-verifikasi") ?? 0));
+    } catch {
+      /* abaikan */
+    }
+  }, []);
+  const dismissVerifyAlert = () => {
+    setAlertDismissedAt(pendingReports.length);
+    try {
+      sessionStorage.setItem("gembbira-alert-verifikasi", String(pendingReports.length));
+    } catch {
+      /* abaikan */
+    }
+  };
+  const latestPending = pendingReports[0];
   // Jadwal panen: lahan yang sudah diisi tanggal tanam, terdekat dulu.
   const harvestPlots = plots
     .map((p) => ({ plot: p, info: harvestInfo(p, today) }))
@@ -171,6 +196,22 @@ export default function DashboardPage() {
         <p className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-800">{error}</p>
       ) : (
         <>
+          {/* Alert permintaan verifikasi (adaptasi ExpoKit Alert) */}
+          {pendingReports.length > alertDismissedAt && latestPending && (
+            <Alert
+              variant="warning"
+              className="mb-4"
+              title={`${pendingReports.length} laporan menunggu verifikasi`}
+              description={`Terbaru: ${latestPending.user_name} · ${ACTIVITY_LABEL[latestPending.activity_type]} — ${latestPending.target_name}. Periksa dan setujui agar poin petugas tercatat.`}
+              actions={{
+                primary: { label: "Periksa Sekarang", onPress: () => router.push("/verifikasi") },
+                secondary: { label: "Nanti", onPress: dismissVerifyAlert },
+              }}
+              dismissible
+              onDismiss={dismissVerifyAlert}
+            />
+          )}
+
           {/* Spanduk sapaan ala kit — tidak untuk super admin (fokus monitoring) */}
           {!isSuperAdmin && (
             <section className="relative flex h-60 flex-col justify-between overflow-hidden rounded-3xl">
