@@ -203,6 +203,14 @@ dari v2.x agar halaman tidak perlu ditulis ulang.
 - **Langkah lanjut (belum ada):** Web Push (VAPID + service worker) — perlu
   kunci VAPID dan penyimpanan subscription per pengguna.
 
+### Kepala profil avatar besar (v3.24, tanpa migrasi)
+
+- Kartu Foto Profil (Pengaturan & Profil) kini kepala profil tengah
+  ala ExpoKit ProfileHeader tanpa statistik pengikut: avatar 88px
+  cincin story aksen + bayangan, segel terverifikasi untuk admin/super
+  admin, nama besar, peran · email, dan petunjuk ketuk foto (tetap
+  membuka ActionSheet ganti foto).
+
 ### Penjelasan pencapaian akordeon (v3.23, tanpa migrasi)
 
 - Pencapaian di Pengaturan kini berbentuk **akordeon** (adaptasi ExpoKit

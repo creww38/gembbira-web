@@ -6,7 +6,7 @@
 "use client";
 import { useRef, useState } from "react";
 import Image from "next/image";
-import { Camera, Images, Trash2 } from "lucide-react";
+import { BadgeCheck, Camera, Images, Trash2 } from "lucide-react";
 import { ActionSheet } from "@/components/action-sheet";
 import { Card } from "@/components/ui";
 import { useToast } from "@/components/toast";
@@ -14,6 +14,7 @@ import { useAuth, useCurrentUser } from "@/lib/auth";
 import { removeAvatar, updateMe, uploadAvatar } from "@/lib/api";
 import { compressImage } from "@/lib/image";
 import { THEMES } from "@/lib/quests";
+import { ROLE_LABEL } from "@/lib/types";
 import { applyTheme } from "@/lib/theme";
 import { validatePhotoFile } from "@/lib/validations";
 
@@ -61,40 +62,50 @@ export function FotoProfilCard() {
   }
 
   return (
-    <Card className="mb-5 p-5">
-      <h2 className="font-bold">Foto Profil</h2>
-      <div className="mt-3 flex items-center gap-4">
-        {/* Ketuk foto untuk membuka ActionSheet (pola ExpoKit). */}
+    <Card className="mb-5 px-4 py-5">
+      <h2 className="sr-only">Foto Profil</h2>
+      {/* Kepala profil tengah ala ExpoKit ProfileHeader (tanpa statistik
+          pengikut): avatar besar cincin story + segel terverifikasi untuk
+          admin/super admin, nama, dan peran · email. Ketuk foto untuk
+          membuka ActionSheet ganti foto. */}
+      <div className="flex flex-col items-center gap-3">
         <button
           type="button"
           disabled={busy}
           onClick={() => setSheetOpen(true)}
           aria-label="Ganti foto profil"
-          className="relative shrink-0 rounded-full ring-2 ring-primary ring-offset-2 transition-transform active:scale-95 disabled:opacity-60"
+          className="relative shrink-0 transition-transform active:scale-95 disabled:opacity-60"
         >
-          {user?.avatar_url ? (
-            <Image
-              src={user.avatar_url}
-              alt="Foto profil"
-              width={72}
-              height={72}
-              className="size-[72px] rounded-full object-cover"
-              unoptimized
-            />
-          ) : (
-            <span className="flex size-[72px] items-center justify-center rounded-full bg-forest text-2xl font-bold text-white">
-              {user?.full_name.split(" ").map((w) => w[0]).slice(0, 2).join("") ?? "?"}
-            </span>
-          )}
-          <span className="absolute -bottom-0.5 -right-0.5 flex size-6 items-center justify-center rounded-full border-2 border-white bg-primary text-white">
-            <Camera className="size-3.5" />
+          <span className="block rounded-full border-[3px] border-primary p-[3px] shadow-[0_10px_24px_rgba(28,25,23,0.22)]">
+            {user?.avatar_url ? (
+              <Image
+                src={user.avatar_url}
+                alt="Foto profil"
+                width={88}
+                height={88}
+                className="size-[88px] rounded-full object-cover"
+                unoptimized
+              />
+            ) : (
+              <span className="flex size-[88px] items-center justify-center rounded-full bg-forest text-3xl font-bold text-white">
+                {user?.full_name.split(" ").map((w) => w[0]).slice(0, 2).join("") ?? "?"}
+              </span>
+            )}
           </span>
+          {user && user.role !== "petugas" && (
+            <BadgeCheck
+              aria-label="Akun terverifikasi"
+              className="absolute bottom-0.5 right-0.5 size-7 rounded-full bg-card fill-primary text-white"
+            />
+          )}
         </button>
-        <div className="min-w-0">
-          <p className="text-sm font-semibold">{user?.full_name}</p>
-          <p className="truncate text-xs text-muted">{user?.email}</p>
+        <div className="flex max-w-full flex-col items-center gap-0.5 text-center">
+          <p className="max-w-full truncate text-[19px] font-semibold tracking-[-0.3px]">{user?.full_name}</p>
+          <p className="max-w-[300px] truncate text-sm text-muted">
+            {user ? `${ROLE_LABEL[user.role]} · ${user.email}` : ""}
+          </p>
           <p className="mt-1 text-xs text-muted">
-            {busy ? "Mengunggah foto…" : "Ketuk foto untuk mengganti. Foto tampil di header, profil, dan verifikasi laporan."}
+            {busy ? "Mengunggah foto…" : "Ketuk foto untuk mengganti."}
           </p>
         </div>
       </div>
