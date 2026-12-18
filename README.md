@@ -203,6 +203,12 @@ dari v2.x agar halaman tidak perlu ditulis ulang.
 - **Langkah lanjut (belum ada):** Web Push (VAPID + service worker) — perlu
   kunci VAPID dan penyimpanan subscription per pengguna.
 
+### Switch material (v3.32, tanpa migrasi)
+
+- Sakelar kini gaya ExpoKit Switch varian material (Material 3):
+  trek berbingkai, jempol kecil abu saat mati, jempol besar putih
+  bercentang saat menyala. Dipakai sakelar Notifikasi melayang.
+
 ### Navbar floating ExpoKit (v3.31, tanpa migrasi)
 
 - Navbar bawah kini BottomNav varian floating: kapsul melayang,

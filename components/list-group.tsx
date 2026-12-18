@@ -3,12 +3,12 @@
  * ListGroup / ListItem / Switch: judul grup huruf kapital kecil, kartu
  * membulat berisi baris berubin ikon warna, nilai abu di kanan, chevron,
  * garis pemisah menjorok mulai dari teks, baris destruktif merah, dan
- * teks kaki grup. Switch gaya iOS dengan ibu jari meluncur.
+ * teks kaki grup. Switch gaya Material 3 (varian material ExpoKit).
  */
 "use client";
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { ChevronRight } from "lucide-react";
+import { Check, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export function ListGroup({
@@ -109,6 +109,11 @@ export function ListItem({
   return <div className={rowClass}>{content}</div>;
 }
 
+/**
+ * Sakelar adaptasi web dari ExpoKit Switch varian "material" (Material 3):
+ * trek berbingkai 2px, jempol kecil abu saat mati, jempol besar putih
+ * bercentang saat menyala, dan meregang sesaat ketika ditekan.
+ */
 export function Switch({
   checked,
   onChange,
@@ -126,17 +131,21 @@ export function Switch({
       aria-label={label}
       onClick={() => onChange(!checked)}
       className={cn(
-        "relative h-[26px] w-11 shrink-0 rounded-full transition-colors duration-200",
-        checked ? "bg-forest" : "bg-border",
+        "group relative h-8 w-[52px] shrink-0 rounded-full border-2 transition-colors duration-300",
+        checked ? "border-primary bg-primary" : "border-muted bg-muted/10",
       )}
     >
       <span
         aria-hidden
         className={cn(
-          "absolute left-0 top-[2px] size-[22px] rounded-full bg-white shadow-[0_1px_4px_rgba(28,25,23,0.3)] transition-transform duration-200",
-          checked ? "translate-x-[20px]" : "translate-x-[2px]",
+          "absolute top-1/2 flex -translate-y-1/2 items-center justify-center rounded-full transition-all duration-300 ease-[cubic-bezier(.34,1.4,.64,1)] group-active:scale-x-125",
+          checked
+            ? "left-[22px] size-6 bg-white text-primary shadow-[0_1px_4px_rgba(28,25,23,0.3)]"
+            : "left-[6px] size-4 bg-muted",
         )}
-      />
+      >
+        {checked && <Check className="size-4" strokeWidth={3} />}
+      </span>
     </button>
   );
 }
