@@ -119,6 +119,12 @@ html.theme-animating *, html.theme-animating *::before, html.theme-animating *::
   from { opacity: 0; transform: scale(.92) translateY(8px); }
   to { opacity: 1; transform: scale(1) translateY(0); }
 }
+/* Badge navbar: muncul dengan pop kecil. */
+.badge-pop { animation: badge-pop .35s cubic-bezier(.34, 1.56, .64, 1) both; }
+@keyframes badge-pop {
+  from { transform: scale(0); }
+  to { transform: scale(1); }
+}
 html {
   -webkit-tap-highlight-color: transparent;
   -webkit-text-size-adjust: 100%;

@@ -1,140 +1,120 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+/**
+ * GEMBBIRA — navbar bawah adaptasi web dari ExpoKit BottomNav varian
+ * "floating": kapsul melayang, hanya tab aktif yang menampilkan label
+ * (pil lembut melebar), tombol aksi tengah oranye pekat berpendar,
+ * dan badge angka yang muncul dengan animasi pop.
+ *
+ * Tab: Beranda · Pakan · [Lapor/Verifikasi] · Siram · Profil.
+ * Badge: Profil = notifikasi belum dibaca; tombol tengah super admin
+ * = laporan menunggu verifikasi.
+ */
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ClipboardCheck, Droplets, Home, Plus, User, UtensilsCrossed } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/lib/auth";
+import { listNotifications, listReports } from "@/lib/api";
 
-const TABS = [
+const LEFT_TABS = [
   { href: "/dashboard", label: "Beranda", icon: Home },
   { href: "/pakan", label: "Pakan", icon: UtensilsCrossed },
+];
+const RIGHT_TABS = [
   { href: "/penyiraman", label: "Siram", icon: Droplets },
   { href: "/profil", label: "Profil", icon: User },
 ];
 
-/**
- * Navbar mengambang (floating pill): bar putih membulat yang melayang di
- * atas konten, tidak menempel ke tepi bawah layar.
- *
- * Hanya tombol tengah (+) yang oranye pekat. Sorotan tab aktif dibuat
- * lembut — pil oranye muda yang bergeser dengan transform (mulus, GPU) —
- * supaya tidak ada dua warna mencolok yang berebut perhatian. Ikon tab
- * aktif naik sedikit + membesar + jadi oranye.
- *
- * Props previewPath/static hanya untuk halaman pratinjau visual (/nav-preview):
- * previewPath menggantikan pathname agar tiap keadaan tab bisa dilihat,
- * static menampilkan nav di alur normal (bukan fixed).
- */
-export function BottomNav({ previewPath, static: isStatic }: { previewPath?: string; static?: boolean } = {}) {
+export function BottomNav({
+  previewPath,
+  static: isStatic,
+  previewBadges,
+}: {
+  previewPath?: string;
+  static?: boolean;
+  previewBadges?: { unread: number; pending: number };
+} = {}) {
   const realPathname = usePathname();
   const pathname = previewPath ?? realPathname;
-  const { user } = useAuth();
+  const { user, token } = useAuth();
+  const isSuperAdmin = previewBadges ? previewBadges.pending > 0 : user?.role === "super_admin";
+  const [unread, setUnread] = useState(previewBadges?.unread ?? 0);
+  const [pending, setPending] = useState(previewBadges?.pending ?? 0);
 
-  // 0 Beranda, 1 Pakan, 2 tombol tengah, 3 Siram, 4 Profil; -1 = bukan tab.
-  const activeIdx =
-    pathname === "/dashboard"
-      ? 0
-      : pathname === "/pakan"
-        ? 1
-        : pathname === "/lapor" || pathname === "/verifikasi"
-          ? 2
-          : pathname === "/penyiraman"
-            ? 3
-            : pathname === "/profil"
-              ? 4
-              : -1;
-
-  // Pil sorotan bergeser dengan transform (bukan left) supaya mulus (GPU).
-  // Lebar nav diukur agar posisi tiap tab didapat dalam px.
-  const navRef = useRef<HTMLDivElement>(null);
-  const [navW, setNavW] = useState(0);
-  const [lastIdx, setLastIdx] = useState(0);
+  // Badge: muat ulang tiap pindah halaman, gagal diam-diam (badge opsional).
   useEffect(() => {
-    if (activeIdx !== -1) setLastIdx(activeIdx);
-  }, [activeIdx]);
-  useEffect(() => {
-    const el = navRef.current;
-    if (!el) return;
-    const measure = () => setNavW(el.clientWidth);
-    measure();
-    const ro = new ResizeObserver(measure);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
-  const shownIdx = activeIdx === -1 ? lastIdx : activeIdx;
-  const colW = navW / 5;
-  const pillX = shownIdx * colW + 6; // pil selebar kolom minus inset 6px
-  const pillW = colW - 12;
+    if (!token || previewPath) return;
+    let alive = true;
+    listNotifications(token)
+      .then(({ unread: n }) => alive && setUnread(n))
+      .catch(() => {});
+    if (isSuperAdmin) {
+      listReports(token, { limit: 500 })
+        .then((reports) => alive && setPending(reports.filter((r) => r.status === "pending_verification").length))
+        .catch(() => {});
+    }
+    return () => {
+      alive = false;
+    };
+  }, [token, pathname, isSuperAdmin, previewPath]);
 
   return (
     <nav
       aria-label="Navigasi bawah"
       className={
         isStatic
-          ? "relative mx-4 mb-6 w-[calc(100%-2rem)] rounded-full border border-border bg-white shadow-[0_10px_30px_rgba(28,25,23,0.15)]"
-          : "fixed left-1/2 z-40 w-[calc(100%-2rem)] max-w-[448px] -translate-x-1/2 rounded-full border border-border bg-white shadow-[0_10px_30px_rgba(28,25,23,0.15)]"
+          ? "relative mx-4 mb-6 w-[calc(100%-2rem)] rounded-full border border-border bg-card shadow-[0_12px_36px_rgba(28,25,23,0.18)]"
+          : "fixed left-1/2 z-40 w-[calc(100%-2rem)] max-w-[448px] -translate-x-1/2 rounded-full border border-border bg-card/95 shadow-[0_12px_36px_rgba(28,25,23,0.18)] backdrop-blur"
       }
       style={isStatic ? undefined : { bottom: "calc(1rem + env(safe-area-inset-bottom, 0px))" }}
     >
-      <div ref={navRef} className="relative grid h-16 grid-cols-5">
-        {navW > 0 && (
-          <span
-            aria-hidden
-            className="pointer-events-none absolute left-0 top-2 z-0 rounded-full bg-primary/10 transition-[transform,opacity] duration-500 ease"
-            style={{
-              width: pillW,
-              height: 48,
-              transform: `translateX(${pillX}px)`,
-              opacity: activeIdx === -1 || activeIdx === 2 ? 0 : 1,
-            }}
-          />
-        )}
-        {TABS.slice(0, 2).map((item) => (
-          <TabLink key={item.href} href={item.href} label={item.label} icon={item.icon} active={pathname === item.href} />
+      <div className="flex h-16 items-stretch px-1.5 py-1.5">
+        {LEFT_TABS.map((item) => (
+          <TabLink key={item.href} {...item} active={pathname === item.href} />
         ))}
-        {user?.role === "super_admin" ? (
-          <Link
-            href="/verifikasi"
-            aria-label="Verifikasi laporan"
-            className="relative z-10 flex h-16 flex-col items-center justify-center"
+
+        {/* Tombol aksi tengah: oranye pekat berpendar, tidak pernah jadi tab aktif */}
+        <Link
+          href={isSuperAdmin ? "/verifikasi" : "/lapor"}
+          aria-label={isSuperAdmin ? "Verifikasi laporan" : "Lapor aktivitas"}
+          className="relative flex w-16 shrink-0 flex-col items-center justify-center"
+        >
+          <span className="relative flex size-12 -translate-y-4 items-center justify-center rounded-full bg-primary text-white shadow-[0_10px_24px_rgba(249,115,22,0.55)] ring-4 ring-cream transition-transform duration-200 active:scale-90">
+            {isSuperAdmin ? <ClipboardCheck className="size-6" /> : <Plus className="size-6" />}
+            {isSuperAdmin && pending > 0 && <Badge count={pending} />}
+          </span>
+          <span
+            className={cn(
+              "absolute bottom-0.5 left-1/2 -translate-x-1/2 whitespace-nowrap text-[11px] font-semibold",
+              pathname === (isSuperAdmin ? "/verifikasi" : "/lapor") ? "text-primary" : "text-muted",
+            )}
           >
-            <span className="relative flex size-14 -translate-y-8 items-center justify-center rounded-full bg-primary text-white shadow-lg ring-4 ring-cream transition-transform duration-200 active:scale-90">
-              <ClipboardCheck className="size-7" />
-            </span>
-            <span
-              className={cn(
-                "absolute bottom-1.5 left-1/2 -translate-x-1/2 whitespace-nowrap text-[11px] font-semibold",
-                pathname === "/verifikasi" ? "text-primary" : "text-muted",
-              )}
-            >
-              Verifikasi
-            </span>
-          </Link>
-        ) : (
-          <Link
-            href="/lapor"
-            aria-label="Lapor aktivitas"
-            className="relative z-10 flex h-16 flex-col items-center justify-center"
-          >
-            <span className="relative flex size-14 -translate-y-8 items-center justify-center rounded-full bg-primary text-white shadow-lg ring-4 ring-cream transition-transform duration-200 active:scale-90">
-              <Plus className="size-7" />
-            </span>
-            <span
-              className={cn(
-                "absolute bottom-1.5 left-1/2 -translate-x-1/2 whitespace-nowrap text-[11px] font-semibold",
-                pathname === "/lapor" ? "text-primary" : "text-muted",
-              )}
-            >
-              Lapor
-            </span>
-          </Link>
-        )}
-        {TABS.slice(2).map((item) => (
-          <TabLink key={item.href} href={item.href} label={item.label} icon={item.icon} active={pathname === item.href} />
+            {isSuperAdmin ? "Verifikasi" : "Lapor"}
+          </span>
+        </Link>
+
+        {RIGHT_TABS.map((item) => (
+          <TabLink
+            key={item.href}
+            {...item}
+            active={pathname === item.href}
+            badge={item.href === "/profil" ? unread : 0}
+          />
         ))}
       </div>
     </nav>
+  );
+}
+
+function Badge({ count }: { count: number }) {
+  return (
+    <span
+      aria-label={`${count} belum dibaca`}
+      className="badge-pop absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#dc2626] px-1 text-[11px] font-bold text-white ring-2 ring-card"
+    >
+      {count > 99 ? "99+" : count}
+    </span>
   );
 }
 
@@ -143,27 +123,37 @@ function TabLink({
   label,
   icon: Icon,
   active,
+  badge = 0,
 }: {
   href: string;
   label: string;
   icon: typeof Home;
   active: boolean;
+  badge?: number;
 }) {
   return (
     <Link
       href={href}
+      aria-label={label}
+      aria-current={active ? "page" : undefined}
       className={cn(
-        "relative z-10 flex h-16 flex-col items-center justify-center gap-0.5",
-        active ? "text-primary" : "text-muted",
+        "relative flex items-center justify-center gap-1.5 rounded-full transition-all duration-500 ease",
+        active ? "flex-[1.7] bg-primary/10 text-primary" : "flex-1 text-muted",
       )}
     >
-      <Icon
+      <span className="relative">
+        <Icon className={cn("size-6 transition-transform duration-500 ease", active && "scale-110")} />
+        {badge > 0 && <Badge count={badge} />}
+      </span>
+      {/* Hanya label tab aktif yang tampil (ciri varian floating) */}
+      <span
         className={cn(
-          "size-6 transition-all duration-500 ease",
-          active && "-translate-y-1.5 scale-110",
+          "overflow-hidden whitespace-nowrap text-[13px] font-bold transition-all duration-500 ease",
+          active ? "max-w-24 opacity-100" : "max-w-0 opacity-0",
         )}
-      />
-      <span className="text-[11px] font-semibold leading-none">{label}</span>
+      >
+        {label}
+      </span>
     </Link>
   );
 }

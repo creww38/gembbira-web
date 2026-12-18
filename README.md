@@ -203,6 +203,13 @@ dari v2.x agar halaman tidak perlu ditulis ulang.
 - **Langkah lanjut (belum ada):** Web Push (VAPID + service worker) — perlu
   kunci VAPID dan penyimpanan subscription per pengguna.
 
+### Navbar floating ExpoKit (v3.31, tanpa migrasi)
+
+- Navbar bawah kini BottomNav varian floating: kapsul melayang,
+  hanya tab aktif berlabel dalam pil lembut yang melebar, tombol aksi
+  tengah oranye berpendar, badge pop — Profil = notifikasi belum
+  dibaca, tombol Verifikasi super admin = laporan menunggu.
+
 ### Profil gaya ExpoKit (v3.30, tanpa migrasi)
 
 - Halaman Profil dirombak memakai kit: kepala avatar cincin story,
