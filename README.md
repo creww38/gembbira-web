@@ -203,6 +203,14 @@ dari v2.x agar halaman tidak perlu ditulis ulang.
 - **Langkah lanjut (belum ada):** Web Push (VAPID + service worker) — perlu
   kunci VAPID dan penyimpanan subscription per pengguna.
 
+### Profil gaya ExpoKit (v3.30, tanpa migrasi)
+
+- Halaman Profil dirombak memakai kit: kepala avatar cincin story,
+  statistik Laporan/Disetujui/Menunggu, menu Akun ListGroup
+  (Notifikasi, Riwayat, Quest, Pengaturan), simpan nama dengan tombol
+  pill loading + toast promise, pratinjau notifikasi gaya avatar, dan
+  Keluar ListGroup merah dengan Dialog konfirmasi.
+
 ### Batas waktu jaringan (v3.29.1, tanpa migrasi)
 
 - Perbaikan laporan pengguna "statusnya memproses terus": kirim
