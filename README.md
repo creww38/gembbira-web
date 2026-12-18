@@ -203,6 +203,13 @@ dari v2.x agar halaman tidak perlu ditulis ulang.
 - **Langkah lanjut (belum ada):** Web Push (VAPID + service worker) — perlu
   kunci VAPID dan penyimpanan subscription per pengguna.
 
+### Notifikasi gaya avatar (v3.25, tanpa migrasi)
+
+- Daftar notifikasi kini satu kartu berkelompok dengan avatar ikon
+  per jenis (verifikasi amber, disetujui hijau, ditolak merah, login
+  biru) ala ExpoKit Avatar: cincin story oranye = belum dibaca, cincin
+  tenang = sudah dibaca, plus waktu relatif ("5 mnt lalu").
+
 ### Kepala profil avatar besar (v3.24, tanpa migrasi)
 
 - Kartu Foto Profil (Pengaturan & Profil) kini kepala profil tengah
